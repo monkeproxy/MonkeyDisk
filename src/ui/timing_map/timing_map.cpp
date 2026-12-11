@@ -235,7 +235,7 @@ RetestRequest render_timing_map(const MetricsSnapshot& snap,
     ImVec2 gmax(gpos.x + gw, gpos.y + gh);
 
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    dl->AddRectFilled(gpos, gmax, lt_pick<ImU32>(IM_COL32(14, 18, 26, 255), IM_COL32(74, 82, 95, 255)), 5.0f); // light: backdrop == grid line colour (matches border)
+    dl->AddRectFilled(gpos, gmax, lt_pick<ImU32>(IM_COL32(14, 18, 26, 255), IM_COL32(203, 213, 225, 255)), 5.0f); // light: #CBD5E1 grid lines
 
     const int cols = std::max(1, snap.map_cols);
     const int rows = std::max(1, snap.map_rows);

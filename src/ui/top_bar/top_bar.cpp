@@ -466,7 +466,7 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
         style_cols[ImGuiCol_Button],
         style_cols[ImGuiCol_ButtonHovered],
         style_cols[ImGuiCol_Border],
-        ThemeColors::text_primary,
+        is_light() ? ImVec4(0.200f, 0.255f, 0.333f, 1.0f) : ThemeColors::text_primary, // #334155 in Light Mode
         1.0f
     };
 
@@ -565,22 +565,38 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
                 lt_fg(ImVec4(1.00f, 1.00f, 1.00f, 1.0f))
             };
         } else if (can_unlock) {
-            // 🔐 Disponível para ativação: âmbar vivo
-            lock_st = SquarePillStyle{
-                lt_bg(ImVec4(0.46f, 0.23f, 0.07f, 1.0f)),
-                lt_bg(ImVec4(0.62f, 0.31f, 0.10f, 1.0f)),
-                lt_bd(ImVec4(0.95f, 0.58f, 0.14f, 0.95f)),
-                lt_fg(ImVec4(1.00f, 1.00f, 1.00f, 1.0f))
-            };
+            // 🔐 Disponível para ativação: âmbar vivo (Light Mode: #F8FAFC bg, #CBD5E1 border, #B45309 icon)
+            lock_st = is_light()
+                ? SquarePillStyle{
+                    ImVec4(0.973f, 0.980f, 0.988f, 1.0f), // #F8FAFC
+                    ImVec4(0.996f, 0.953f, 0.780f, 1.0f), // subtle amber hover
+                    ImVec4(0.796f, 0.835f, 0.882f, 1.0f), // #CBD5E1
+                    ImVec4(0.706f, 0.325f, 0.035f, 1.0f), // #B45309
+                    1.0f
+                }
+                : SquarePillStyle{
+                    ImVec4(0.46f, 0.23f, 0.07f, 1.0f),
+                    ImVec4(0.62f, 0.31f, 0.10f, 1.0f),
+                    ImVec4(0.95f, 0.58f, 0.14f, 0.95f),
+                    ImVec4(1.00f, 1.00f, 1.00f, 1.0f)
+                };
         } else {
-            // 🔒 Bloqueado: cinza neutro apagado
-            lock_st = SquarePillStyle{
-                lt_bg(ImVec4(0.15f, 0.18f, 0.24f, 1.0f)),
-                lt_bg(ImVec4(0.15f, 0.18f, 0.24f, 1.0f)),
-                lt_bd(ImVec4(0.32f, 0.38f, 0.48f, 0.85f)),
-                lt_fg(ImVec4(0.92f, 0.92f, 0.92f, 1.0f)),
-                1.0f
-            };
+            // 🔒 Bloqueado: cinza neutro apagado (Light Mode: #F8FAFC bg, #CBD5E1 border, #334155 icon)
+            lock_st = is_light()
+                ? SquarePillStyle{
+                    ImVec4(0.973f, 0.980f, 0.988f, 1.0f), // #F8FAFC
+                    ImVec4(0.973f, 0.980f, 0.988f, 1.0f), // #F8FAFC
+                    ImVec4(0.796f, 0.835f, 0.882f, 1.0f), // #CBD5E1
+                    ImVec4(0.200f, 0.255f, 0.333f, 1.0f), // #334155
+                    1.0f
+                }
+                : SquarePillStyle{
+                    ImVec4(0.15f, 0.18f, 0.24f, 1.0f),
+                    ImVec4(0.15f, 0.18f, 0.24f, 1.0f),
+                    ImVec4(0.32f, 0.38f, 0.48f, 0.85f),
+                    ImVec4(0.92f, 0.92f, 0.92f, 1.0f),
+                    1.0f
+                };
         }
 
         ImVec2 lock_uv0 = icons.uv_lock_closed_min; // 🔒 Bloqueado

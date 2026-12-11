@@ -101,7 +101,14 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                               bool is_scanning_active) {
     SidebarActions act;
 
-    ImGui::BeginChild("##Sidebar", ImVec2(width, 0), true);
+    if (is_light()) {
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ThemeColors::bg_main);
+        ImGui::PushStyleColor(ImGuiCol_Border,  ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+    }
+    ImGui::BeginChild("##Sidebar", ImVec2(width, 0), !is_light());
+    if (is_light()) {
+        ImGui::PopStyleColor(2);
+    }
 
     if (!disk) {
         ImGui::TextDisabled("Nenhum SSD selecionado.");
@@ -111,11 +118,11 @@ SidebarActions render_sidebar(const DiskInfo* disk,
 
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const float card_pad = 7.0f;
-    const ImU32 card_bg  = lt_bg(IM_COL32(25, 32, 46, 255));
-    const ImU32 card_bd  = lt_bd(IM_COL32(46, 58, 80, 235));
-    const ImU32 chip_bg  = lt_bg(IM_COL32(19, 25, 36, 255));
-    const ImU32 chip_bd  = lt_bd(IM_COL32(42, 54, 74, 210));
-    const ImU32 track_bg = lt_bg(IM_COL32(16, 21, 31, 255));
+    const ImU32 card_bg  = lt_pick<ImU32>(IM_COL32(25, 32, 46, 255), IM_COL32(255, 255, 255, 255)); // #FFFFFF
+    const ImU32 card_bd  = lt_pick<ImU32>(IM_COL32(46, 58, 80, 235), IM_COL32(203, 213, 225, 255)); // #CBD5E1
+    const ImU32 chip_bg  = lt_pick<ImU32>(IM_COL32(19, 25, 36, 255), IM_COL32(248, 250, 252, 255)); // #F8FAFC
+    const ImU32 chip_bd  = lt_pick<ImU32>(IM_COL32(42, 54, 74, 210), IM_COL32(203, 213, 225, 255)); // #CBD5E1
+    const ImU32 track_bg = lt_pick<ImU32>(IM_COL32(16, 21, 31, 255), IM_COL32(226, 232, 240, 255)); // #E2E8F0
 
     // =========================================================================
     // SECTION 1: TELEMETRIA (Cards gráficos — Temperatura + Saúde/Dados + SMART)
@@ -147,17 +154,17 @@ SidebarActions render_sidebar(const DiskInfo* disk,
         ImVec4 temp_title_col = ThemeColors::text_muted;
         if (tel.has_temperature) {
             if (tel.temperature_c >= 70) {
-                temp_card_bg   = lt_bg(IM_COL32(38, 16, 19, 235));
+                temp_card_bg   = lt_pick<ImU32>(IM_COL32(38, 16, 19, 235), card_bg);
                 temp_card_bd   = lt_bd(IM_COL32(239, 68, 68, 225));
                 temp_bd_th     = 1.25f;
                 temp_title_col = lt_fg(ImVec4(1.00f, 0.56f, 0.56f, 1.0f));
             } else if (tel.temperature_c >= 55) {
-                temp_card_bg   = lt_bg(IM_COL32(34, 24, 14, 235));
+                temp_card_bg   = lt_pick<ImU32>(IM_COL32(34, 24, 14, 235), card_bg);
                 temp_card_bd   = lt_bd(IM_COL32(242, 158, 31, 215));
                 temp_bd_th     = 1.20f;
                 temp_title_col = lt_fg(ImVec4(1.00f, 0.80f, 0.34f, 1.0f));
             } else {
-                temp_card_bg   = lt_bg(IM_COL32(14, 28, 24, 235));
+                temp_card_bg   = lt_pick<ImU32>(IM_COL32(14, 28, 24, 235), card_bg);
                 temp_card_bd   = lt_bd(IM_COL32(34, 138, 82, 180));
                 temp_bd_th     = 1.10f;
                 temp_title_col = lt_fg(ImVec4(0.42f, 0.95f, 0.64f, 1.0f));
@@ -818,11 +825,11 @@ SidebarActions render_sidebar(const DiskInfo* disk,
         ImU32 smart_card_bd = card_bd;
         float smart_bd_th   = 1.0f;
         if (any_critical) {
-            smart_card_bg = lt_bg(IM_COL32(34, 17, 21, 235));
+            smart_card_bg = lt_pick<ImU32>(IM_COL32(34, 17, 21, 235), card_bg);
             smart_card_bd = lt_bd(IM_COL32(239, 68, 68, 220));
             smart_bd_th   = 1.25f;
         } else if (has_alerts) {
-            smart_card_bg = lt_bg(IM_COL32(34, 24, 14, 235));
+            smart_card_bg = lt_pick<ImU32>(IM_COL32(34, 24, 14, 235), card_bg);
             smart_card_bd = lt_bd(IM_COL32(242, 158, 31, 215));
             smart_bd_th   = 1.20f;
         }

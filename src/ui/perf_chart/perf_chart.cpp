@@ -151,10 +151,10 @@ void draw_horizontal_tracker(ImDrawList* dl,
         }
     }
 
-    // Subtle dark backing for crisp contrast over the curve
+    // Subtle backing for crisp contrast over the curve (rgba(255,255,255,0.92) in Light Mode)
     dl->AddRectFilled(ImVec2(tx - 4.0f, ty - 1.0f),
                       ImVec2(tx + tsz.x + 4.0f, ty + tsz.y + 1.0f),
-                      lt_pick<ImU32>(IM_COL32(12, 16, 24, 185), IM_COL32(255, 255, 255, 228)), 3.0f);
+                      lt_pick<ImU32>(IM_COL32(12, 16, 24, 185), IM_COL32(255, 255, 255, 235)), 3.0f);
     if (is_light()) dl->AddRect(ImVec2(tx - 4.0f, ty - 1.0f), ImVec2(tx + tsz.x + 4.0f, ty + tsz.y + 1.0f), vec4_to_u32(color, 0.85f), 3.0f);
     dl->AddText(font ? font : ImGui::GetFont(), font_sz, ImVec2(tx, ty), vec4_to_u32(color, 0.98f), label);
     placed_boxes.push_back(ImVec4(tx - 4.0f, ty - 1.0f, tx + tsz.x + 4.0f, ty + tsz.y + 1.0f));
@@ -456,6 +456,16 @@ void render_perf_chart(const MetricsSnapshot& snap,
                 ImPlot::SetupAxisLimits(ImAxis_Y2, 0.0, y_ms_top, ImPlotCond_Always);
             }
 
+            if (is_light()) {
+                ImDrawList* pdl = ImPlot::GetPlotDrawList();
+                ImVec2 ppos = ImPlot::GetPlotPos();
+                ImVec2 psize = ImPlot::GetPlotSize();
+                float mid_y = std::floor(ppos.y + psize.y * 0.5f) + 0.5f;
+                ImPlot::PushPlotClipRect();
+                pdl->AddLine(ImVec2(ppos.x, mid_y), ImVec2(ppos.x + psize.x, mid_y), IM_COL32(148, 163, 184, 255), 1.0f); // #94A3B8
+                ImPlot::PopPlotClipRect();
+            }
+
             if (!trim_x.empty()) {
                 ImPlot::SetAxes(ImAxis_X1, ImAxis_Y1);
                 ImPlot::SetNextFillStyle(lt_pick(ImVec4(0.36f, 0.56f, 0.78f, 0.55f), ImVec4(0.20f, 0.34f, 0.58f, 0.60f)));
@@ -554,6 +564,16 @@ void render_perf_chart(const MetricsSnapshot& snap,
             ImPlot::SetupAxisLimits(ImAxis_X1, 0.0, 100.0, ImPlotCond_Always);
             ImPlot::SetupAxisLimits(ImAxis_Y1, 0.0, y_top, ImPlotCond_Always);
             ImPlot::SetupLegend(ImPlotLocation_NorthEast, ImPlotLegendFlags_Horizontal);
+
+            if (is_light()) {
+                ImDrawList* pdl = ImPlot::GetPlotDrawList();
+                ImVec2 ppos = ImPlot::GetPlotPos();
+                ImVec2 psize = ImPlot::GetPlotSize();
+                float mid_y = std::floor(ppos.y + psize.y * 0.5f) + 0.5f;
+                ImPlot::PushPlotClipRect();
+                pdl->AddLine(ImVec2(ppos.x, mid_y), ImVec2(ppos.x + psize.x, mid_y), IM_COL32(148, 163, 184, 255), 1.0f); // #94A3B8
+                ImPlot::PopPlotClipRect();
+            }
 
             for (int p = 0; p < 3; ++p) {
                 std::vector<double> gx, gy;
