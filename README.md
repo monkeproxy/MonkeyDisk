@@ -1,11 +1,12 @@
-# MonkeyDisk v1.8.8 — Diagnóstico Avançado para SSDs SATA e NVMe
+# MonkeyDisk v2.0 (preview) — Diagnóstico Avançado para SSDs SATA e NVMe
 
 Ferramenta portátil (executável único, sem instalação) inspirada na abordagem visual do PC-3000 Disk Analyzer e reconstruída do zero em **C++20 + Dear ImGui + ImPlot + DirectX 11 (com fallback WARP)** para diagnóstico moderno de **SSDs SATA e NVMe** no **Windows 10/11** e no **Sergei Strelec Win10PE x64**.
 
 ---
 
-## Principais Recursos da v1.8.8
+## Principais Recursos da v2.0
 
+- **Modo Claro / Modo Escuro (novo na v2.0):** botão pílula **☼ / ☾** na barra superior (à esquerda do escudo) alterna o tema em tempo real. O Modo Claro foi desenhado para telas escuras, reflexivas ou em ângulo ruim: fundo branco, cards cinza-claros com bordas escuras, textos em tons escuros de alto contraste e as cores funcionais (latência, TRIM, alertas, temperatura, saúde) preservadas.
 - **100% Portátil (Executável Único):** `MonkeyDisk.exe` roda direto do pendrive (inclusive Sergei Strelec Win10PE x64 sem WebView2 e sem driver de GPU dedicado, via fallback DX11 WARP) e não grava arquivos de configuração no PC do cliente.
 - **Barra Superior de Comando (800×600 mínimo) & Notificações Flutuantes:** fundo destacado, título **MonkeyDisk** em destaque com versão discreta, seletor de disco na largura ideal, botões discretos de **Atualizar** (*Hot-plug*) e **Configurações** (hospedando **Limiares** com botões **Padrão**, **Salvar** condicional e **Fechar**), botões pílula fixos de **Modo Seguro (Escudo)** e **Liberar Modo Bancada (Cadeado Aberto)**, controles de bloco (`4 KB`–`1 MB`) e fila (`QD 1`–`16`), além de notificações flutuantes no canto inferior direito com auto-fechamento e botão de dispensa rápida.
 - **Detecção Automática de Interface:** identifica **NVMe**, **SATA**, **NVMe via USB** e **SATA via USB** (com aviso de banda limitada pela ponte USB), ajustando automaticamente os limiares do mapa.

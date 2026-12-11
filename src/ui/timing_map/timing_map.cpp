@@ -57,20 +57,20 @@ struct PillColors {
 PillColors bucket_pill_colors(LatencyBucket b) {
     switch (b) {
         case LatencyBucket::Optimal:
-            return { ImVec4(0.04f, 0.22f, 0.11f, 1.0f), ImVec4(0.06f, 0.56f, 0.26f, 0.90f), ImVec4(0.32f, 0.88f, 0.52f, 1.0f) };
+            return { lt_bg(ImVec4(0.04f, 0.22f, 0.11f, 1.0f)), lt_bd(ImVec4(0.06f, 0.56f, 0.26f, 0.90f)), lt_fg(ImVec4(0.32f, 0.88f, 0.52f, 1.0f)) };
         case LatencyBucket::Good:
-            return { ImVec4(0.14f, 0.34f, 0.10f, 1.0f), ImVec4(0.45f, 0.91f, 0.36f, 0.92f), ImVec4(0.72f, 1.00f, 0.58f, 1.0f) };
+            return { lt_bg(ImVec4(0.14f, 0.34f, 0.10f, 1.0f)), lt_bd(ImVec4(0.45f, 0.91f, 0.36f, 0.92f)), lt_fg(ImVec4(0.72f, 1.00f, 0.58f, 1.0f)) };
         case LatencyBucket::MildDelay:
-            return { ImVec4(0.32f, 0.26f, 0.04f, 1.0f), ImVec4(0.95f, 0.78f, 0.10f, 0.90f), ImVec4(1.00f, 0.92f, 0.45f, 1.0f) };
+            return { lt_bg(ImVec4(0.32f, 0.26f, 0.04f, 1.0f)), lt_bd(ImVec4(0.95f, 0.78f, 0.10f, 0.90f)), lt_fg(ImVec4(1.00f, 0.92f, 0.45f, 1.0f)) };
         case LatencyBucket::ModerateDelay:
-            return { ImVec4(0.34f, 0.17f, 0.04f, 1.0f), ImVec4(0.96f, 0.46f, 0.10f, 0.90f), ImVec4(1.00f, 0.72f, 0.42f, 1.0f) };
+            return { lt_bg(ImVec4(0.34f, 0.17f, 0.04f, 1.0f)), lt_bd(ImVec4(0.96f, 0.46f, 0.10f, 0.90f)), lt_fg(ImVec4(1.00f, 0.72f, 0.42f, 1.0f)) };
         case LatencyBucket::SevereSlowdown:
-            return { ImVec4(0.21f, 0.11f, 0.33f, 1.0f), ImVec4(0.66f, 0.33f, 0.97f, 0.90f), ImVec4(0.81f, 0.60f, 1.00f, 1.0f) };
+            return { lt_bg(ImVec4(0.21f, 0.11f, 0.33f, 1.0f)), lt_bd(ImVec4(0.66f, 0.33f, 0.97f, 0.90f)), lt_fg(ImVec4(0.81f, 0.60f, 1.00f, 1.0f)) };
         case LatencyBucket::Error:
-            return { ImVec4(0.36f, 0.11f, 0.12f, 1.0f), ImVec4(0.94f, 0.27f, 0.27f, 0.92f), ImVec4(1.00f, 0.58f, 0.58f, 1.0f) };
+            return { lt_bg(ImVec4(0.36f, 0.11f, 0.12f, 1.0f)), lt_bd(ImVec4(0.94f, 0.27f, 0.27f, 0.92f)), lt_fg(ImVec4(1.00f, 0.58f, 0.58f, 1.0f)) };
         case LatencyBucket::ZeroedTrim:
         default:
-            return { ImVec4(0.13f, 0.20f, 0.29f, 1.0f), ImVec4(0.34f, 0.52f, 0.70f, 0.90f), ImVec4(0.66f, 0.82f, 0.96f, 1.0f) };
+            return { lt_bg(ImVec4(0.13f, 0.20f, 0.29f, 1.0f)), lt_bd(ImVec4(0.34f, 0.52f, 0.70f, 0.90f)), lt_fg(ImVec4(0.66f, 0.82f, 0.96f, 1.0f)) };
     }
 }
 
@@ -142,8 +142,8 @@ RetestRequest render_timing_map(const MetricsSnapshot& snap,
         ImFont* btn_font = (compact && fonts.small_thin) ? fonts.small_thin : fonts.regular;
         if (btn_font) ImGui::PushFont(btn_font);
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(compact ? 4.0f : 6.0f, 2.0f));
-        ImGui::PushStyleColor(ImGuiCol_Button,        is_live ? ImVec4(0.14f, 0.44f, 0.66f, 1.0f) : ImVec4(0.16f, 0.36f, 0.46f, 1.0f));
-        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, is_live ? ImVec4(0.18f, 0.52f, 0.78f, 1.0f) : ImVec4(0.22f, 0.46f, 0.58f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_Button,        is_live ? lt_bg(ImVec4(0.14f, 0.44f, 0.66f, 1.0f)) : lt_bg(ImVec4(0.16f, 0.36f, 0.46f, 1.0f)));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, is_live ? lt_bg(ImVec4(0.18f, 0.52f, 0.78f, 1.0f)) : lt_bg(ImVec4(0.22f, 0.46f, 0.58f, 1.0f)));
         const char* mode_lbl = is_live ? "Tempo Real##TMMode" : "Geral##TMMode";
         const float mode_w   = compact ? 70.0f : 84.0f;
         if (ImGui::Button(mode_lbl, ImVec2(mode_w, pill_h))) {
@@ -235,7 +235,7 @@ RetestRequest render_timing_map(const MetricsSnapshot& snap,
     ImVec2 gmax(gpos.x + gw, gpos.y + gh);
 
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    dl->AddRectFilled(gpos, gmax, IM_COL32(14, 18, 26, 255), 5.0f);
+    dl->AddRectFilled(gpos, gmax, lt_pick<ImU32>(IM_COL32(14, 18, 26, 255), IM_COL32(74, 82, 95, 255)), 5.0f); // light: backdrop == grid line colour (matches border)
 
     const int cols = std::max(1, snap.map_cols);
     const int rows = std::max(1, snap.map_rows);
@@ -268,27 +268,27 @@ RetestRequest render_timing_map(const MetricsSnapshot& snap,
 
             if (b == LatencyBucket::ZeroedTrim && cw >= 4.5f && ch >= 4.5f) {
                 dl->AddLine(ImVec2(x0 + 0.8f, y1 - 0.8f), ImVec2(x1 - 0.8f, y0 + 0.8f),
-                            IM_COL32(150, 195, 235, 130), 0.9f);
+                            lt_pick<ImU32>(IM_COL32(150, 195, 235, 130), IM_COL32(236, 240, 247, 190)), 0.9f);
             }
 
             // In General mode, dim excluded cells during partial retest
             if (!is_live && sum.is_partial_retest) {
                 bool in_retest = (cell.end_lba > sum.range_start_lba && cell.start_lba < sum.range_end_lba);
                 if (!in_retest) {
-                    dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), IM_COL32(10, 13, 19, 175), 0.5f);
+                    dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), lt_pick<ImU32>(IM_COL32(10, 13, 19, 175), IM_COL32(255, 255, 255, 170)), 0.5f);
                 } else {
-                    dl->AddRect(ImVec2(x0, y0), ImVec2(x1, y1), IM_COL32(250, 204, 21, 145), 0.5f, 0, 1.0f);
+                    dl->AddRect(ImVec2(x0, y0), ImVec2(x1, y1), lt_bd(IM_COL32(250, 204, 21, 145)), 0.5f, 0, 1.0f);
                 }
             }
 
             // Highlight user selection across matching blocks in BOTH Live and General modes!
             if (sel.active && cell.end_lba > sel_lba_lo && cell.start_lba < sel_lba_hi) {
-                dl->AddRect(ImVec2(x0, y0), ImVec2(x1, y1), IM_COL32(250, 204, 21, 240), 0.5f, 0, 1.2f);
+                dl->AddRect(ImVec2(x0, y0), ImVec2(x1, y1), lt_bd(IM_COL32(250, 204, 21, 240)), 0.5f, 0, 1.2f);
             }
         }
     }
 
-    dl->AddRect(gpos, gmax, IM_COL32(46, 59, 79, 255), 5.0f);
+    dl->AddRect(gpos, gmax, lt_bd(IM_COL32(46, 59, 79, 255)), 5.0f);
 
     // Interactive hover + drag selection on Timing Map grid (no manual scroll!)
     ImGui::InvisibleButton("##TimingMapGridHit", ImVec2(gw, gh));
@@ -363,7 +363,7 @@ RetestRequest render_timing_map(const MetricsSnapshot& snap,
     ImVec2 mm_pos = ImGui::GetCursorScreenPos();
     ImVec2 mm_max(mm_pos.x + mm_w, mm_pos.y + minimap_h);
 
-    dl->AddRectFilled(mm_pos, mm_max, IM_COL32(18, 23, 33, 255), 4.0f);
+    dl->AddRectFilled(mm_pos, mm_max, lt_bg(IM_COL32(18, 23, 33, 255)), 4.0f);
 
     const auto& bins0 = snap.pass_bins[0];
     if (!bins0.empty()) {
@@ -380,7 +380,7 @@ RetestRequest render_timing_map(const MetricsSnapshot& snap,
             float h_ratio = static_cast<float>(std::clamp(b.speed_mbps / max_spd, 0.08, 1.0));
             float y0 = mm_max.y - h_ratio * (minimap_h - 4.0f);
             ImU32 col = b.has_error ? IM_COL32(239, 68, 68, 230)
-                      : (b.mostly_zeroed ? IM_COL32(72, 104, 138, 180)
+                      : (b.mostly_zeroed ? lt_pick<ImU32>(IM_COL32(72, 104, 138, 180), IM_COL32(96, 108, 126, 235))
                       : (b.max_latency_ms > 20.0 ? IM_COL32(168, 85, 247, 220)
                       : (b.max_latency_ms > 5.0  ? IM_COL32(250, 204, 21, 210)
                                                  : IM_COL32(34, 197, 94, 185))));
@@ -395,8 +395,8 @@ RetestRequest render_timing_map(const MetricsSnapshot& snap,
         float wx0 = mm_pos.x + static_cast<float>(ws0 / 100.0) * mm_w;
         float wx1 = mm_pos.x + static_cast<float>(ws1 / 100.0) * mm_w;
         if (wx1 - wx0 < 3.0f) wx1 = std::min(mm_max.x, wx0 + 3.0f);
-        dl->AddRectFilled(ImVec2(wx0, mm_pos.y + 1.0f), ImVec2(wx1, mm_max.y - 1.0f), IM_COL32(56, 189, 248, 42), 2.0f);
-        dl->AddRect(ImVec2(wx0, mm_pos.y + 1.0f), ImVec2(wx1, mm_max.y - 1.0f), IM_COL32(56, 189, 248, 150), 2.0f, 0, 1.0f);
+        dl->AddRectFilled(ImVec2(wx0, mm_pos.y + 1.0f), ImVec2(wx1, mm_max.y - 1.0f), lt_bg(IM_COL32(56, 189, 248, 42)), 2.0f);
+        dl->AddRect(ImVec2(wx0, mm_pos.y + 1.0f), ImVec2(wx1, mm_max.y - 1.0f), lt_bd(IM_COL32(56, 189, 248, 150)), 2.0f, 0, 1.0f);
     }
 
     const double disk_cur_pct = (is_running || sum.total_cmds > 0)
@@ -413,24 +413,24 @@ RetestRequest render_timing_map(const MetricsSnapshot& snap,
 
         // Dim/mute all surrounding non-selected disk areas so it is unmistakable they are excluded
         if (rx0 > mm_pos.x + 0.5f) {
-            dl->AddRectFilled(mm_pos, ImVec2(rx0, mm_max.y), IM_COL32(10, 13, 19, 205), 4.0f, ImDrawFlags_RoundCornersLeft);
+            dl->AddRectFilled(mm_pos, ImVec2(rx0, mm_max.y), lt_bg(IM_COL32(10, 13, 19, 205)), 4.0f, ImDrawFlags_RoundCornersLeft);
         }
         if (rx1 < mm_max.x - 0.5f) {
-            dl->AddRectFilled(ImVec2(rx1, mm_pos.y), mm_max, IM_COL32(10, 13, 19, 205), 4.0f, ImDrawFlags_RoundCornersRight);
+            dl->AddRectFilled(ImVec2(rx1, mm_pos.y), mm_max, lt_bg(IM_COL32(10, 13, 19, 205)), 4.0f, ImDrawFlags_RoundCornersRight);
         }
 
         // Highlight active retest region
-        dl->AddRectFilled(ImVec2(rx0, mm_pos.y), ImVec2(rx1, mm_max.y), IM_COL32(250, 204, 21, 34), 2.0f);
-        dl->AddRect(ImVec2(rx0, mm_pos.y), ImVec2(rx1, mm_max.y), IM_COL32(250, 204, 21, 245), 2.0f, 0, 1.5f);
+        dl->AddRectFilled(ImVec2(rx0, mm_pos.y), ImVec2(rx1, mm_max.y), lt_bg(IM_COL32(250, 204, 21, 34)), 2.0f);
+        dl->AddRect(ImVec2(rx0, mm_pos.y), ImVec2(rx1, mm_max.y), lt_bd(IM_COL32(250, 204, 21, 245)), 2.0f, 0, 1.5f);
 
         if (is_running || sum.total_cmds > 0) {
             float cur_px = std::clamp(mm_pos.x + static_cast<float>(disk_cur_pct / 100.0) * mm_w, rx0, rx1);
-            dl->AddLine(ImVec2(cur_px, mm_pos.y), ImVec2(cur_px, mm_max.y), IM_COL32(255, 255, 255, 235), 1.6f);
+            dl->AddLine(ImVec2(cur_px, mm_pos.y), ImVec2(cur_px, mm_max.y), lt_pick<ImU32>(IM_COL32(255, 255, 255, 235), IM_COL32(14, 19, 28, 240)), 1.6f);
         }
     } else {
         if (is_running || sum.total_cmds > 0) {
             float cur_px = mm_pos.x + static_cast<float>(disk_cur_pct / 100.0) * mm_w;
-            dl->AddLine(ImVec2(cur_px, mm_pos.y), ImVec2(cur_px, mm_max.y), IM_COL32(255, 255, 255, 220), 1.5f);
+            dl->AddLine(ImVec2(cur_px, mm_pos.y), ImVec2(cur_px, mm_max.y), lt_pick<ImU32>(IM_COL32(255, 255, 255, 220), IM_COL32(14, 19, 28, 235)), 1.5f);
         }
     }
 
@@ -444,12 +444,12 @@ RetestRequest render_timing_map(const MetricsSnapshot& snap,
             float sx0 = mm_pos.x + static_cast<float>(s0 / 100.0) * mm_w;
             float sx1 = mm_pos.x + static_cast<float>(s1 / 100.0) * mm_w;
             if (sx1 - sx0 < 3.0f) sx1 = std::min(mm_max.x, sx0 + 3.0f);
-            dl->AddRectFilled(ImVec2(sx0, mm_pos.y), ImVec2(sx1, mm_max.y), IM_COL32(250, 204, 21, 75), 2.0f);
-            dl->AddRect(ImVec2(sx0, mm_pos.y), ImVec2(sx1, mm_max.y), IM_COL32(250, 204, 21, 240), 2.0f, 0, 1.2f);
+            dl->AddRectFilled(ImVec2(sx0, mm_pos.y), ImVec2(sx1, mm_max.y), lt_bg(IM_COL32(250, 204, 21, 75)), 2.0f);
+            dl->AddRect(ImVec2(sx0, mm_pos.y), ImVec2(sx1, mm_max.y), lt_bd(IM_COL32(250, 204, 21, 240)), 2.0f, 0, 1.2f);
         }
     }
 
-    dl->AddRect(mm_pos, mm_max, IM_COL32(46, 59, 79, 255), 4.0f);
+    dl->AddRect(mm_pos, mm_max, lt_bd(IM_COL32(46, 59, 79, 255)), 4.0f);
 
     bool minimap_has_data = (is_running || sum.total_cmds > 0);
     if (!minimap_has_data) {
@@ -464,7 +464,7 @@ RetestRequest render_timing_map(const MetricsSnapshot& snap,
         ImVec2 hsz = ImGui::CalcTextSize(mm_hint);
         float hx = mm_pos.x + std::max(6.0f, (mm_w - hsz.x) * 0.5f);
         float hy = mm_pos.y + (minimap_h - hsz.y) * 0.5f;
-        dl->AddText(ImVec2(hx, hy), IM_COL32(180, 198, 218, 165), mm_hint);
+        dl->AddText(ImVec2(hx, hy), lt_fg(IM_COL32(180, 198, 218, 165)), mm_hint);
     }
 
     ImGui::InvisibleButton("##GlobalMinimapHit", ImVec2(mm_w, minimap_h));
@@ -500,8 +500,8 @@ RetestRequest render_timing_map(const MetricsSnapshot& snap,
     if (sel.active) pct_to_lba_range(sum, sel.start_pct, sel.end_pct, sl, el);
 
     ImGui::BeginDisabled(!can_retest);
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.14f, 0.48f, 0.32f, 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.18f, 0.58f, 0.40f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_Button, lt_bg(ImVec4(0.14f, 0.48f, 0.32f, 1.0f)));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, lt_bg(ImVec4(0.18f, 0.58f, 0.40f, 1.0f)));
     if (ImGui::Button("Testar seleção##MM", ImVec2(retest_ctrl_w, minimap_h))) {
         req.triggered = true; req.start_lba = sl; req.end_lba = el;
     }

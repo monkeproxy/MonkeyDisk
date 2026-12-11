@@ -111,11 +111,11 @@ SidebarActions render_sidebar(const DiskInfo* disk,
 
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const float card_pad = 7.0f;
-    const ImU32 card_bg  = IM_COL32(25, 32, 46, 255);
-    const ImU32 card_bd  = IM_COL32(46, 58, 80, 235);
-    const ImU32 chip_bg  = IM_COL32(19, 25, 36, 255);
-    const ImU32 chip_bd  = IM_COL32(42, 54, 74, 210);
-    const ImU32 track_bg = IM_COL32(16, 21, 31, 255);
+    const ImU32 card_bg  = lt_bg(IM_COL32(25, 32, 46, 255));
+    const ImU32 card_bd  = lt_bd(IM_COL32(46, 58, 80, 235));
+    const ImU32 chip_bg  = lt_bg(IM_COL32(19, 25, 36, 255));
+    const ImU32 chip_bd  = lt_bd(IM_COL32(42, 54, 74, 210));
+    const ImU32 track_bg = lt_bg(IM_COL32(16, 21, 31, 255));
 
     // =========================================================================
     // SECTION 1: TELEMETRIA (Cards gráficos — Temperatura + Saúde/Dados + SMART)
@@ -147,20 +147,20 @@ SidebarActions render_sidebar(const DiskInfo* disk,
         ImVec4 temp_title_col = ThemeColors::text_muted;
         if (tel.has_temperature) {
             if (tel.temperature_c >= 70) {
-                temp_card_bg   = IM_COL32(38, 16, 19, 235);
-                temp_card_bd   = IM_COL32(239, 68, 68, 225);
+                temp_card_bg   = lt_bg(IM_COL32(38, 16, 19, 235));
+                temp_card_bd   = lt_bd(IM_COL32(239, 68, 68, 225));
                 temp_bd_th     = 1.25f;
-                temp_title_col = ImVec4(1.00f, 0.56f, 0.56f, 1.0f);
+                temp_title_col = lt_fg(ImVec4(1.00f, 0.56f, 0.56f, 1.0f));
             } else if (tel.temperature_c >= 55) {
-                temp_card_bg   = IM_COL32(34, 24, 14, 235);
-                temp_card_bd   = IM_COL32(242, 158, 31, 215);
+                temp_card_bg   = lt_bg(IM_COL32(34, 24, 14, 235));
+                temp_card_bd   = lt_bd(IM_COL32(242, 158, 31, 215));
                 temp_bd_th     = 1.20f;
-                temp_title_col = ImVec4(1.00f, 0.80f, 0.34f, 1.0f);
+                temp_title_col = lt_fg(ImVec4(1.00f, 0.80f, 0.34f, 1.0f));
             } else {
-                temp_card_bg   = IM_COL32(14, 28, 24, 235);
-                temp_card_bd   = IM_COL32(34, 138, 82, 180);
+                temp_card_bg   = lt_bg(IM_COL32(14, 28, 24, 235));
+                temp_card_bd   = lt_bd(IM_COL32(34, 138, 82, 180));
                 temp_bd_th     = 1.10f;
-                temp_title_col = ImVec4(0.42f, 0.95f, 0.64f, 1.0f);
+                temp_title_col = lt_fg(ImVec4(0.42f, 0.95f, 0.64f, 1.0f));
             }
         }
 
@@ -198,22 +198,22 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                 snprintf(temp_lbl, sizeof(temp_lbl), "%d°", tel.temperature_c);
             }
             if (tel.temperature_c >= 70) {
-                t_bg = ImVec4(0.46f, 0.11f, 0.13f, 1.0f);
-                t_bd = ImVec4(0.94f, 0.28f, 0.30f, 0.95f);
-                t_fg = ImVec4(1.00f, 0.78f, 0.78f, 1.0f);
+                t_bg = lt_bg(ImVec4(0.46f, 0.11f, 0.13f, 1.0f));
+                t_bd = lt_bd(ImVec4(0.94f, 0.28f, 0.30f, 0.95f));
+                t_fg = lt_fg(ImVec4(1.00f, 0.78f, 0.78f, 1.0f));
             } else if (tel.temperature_c >= 55) {
-                t_bg = ImVec4(0.42f, 0.24f, 0.06f, 1.0f);
-                t_bd = ImVec4(0.95f, 0.62f, 0.12f, 0.95f);
-                t_fg = ImVec4(1.00f, 0.86f, 0.50f, 1.0f);
+                t_bg = lt_bg(ImVec4(0.42f, 0.24f, 0.06f, 1.0f));
+                t_bd = lt_bd(ImVec4(0.95f, 0.62f, 0.12f, 0.95f));
+                t_fg = lt_fg(ImVec4(1.00f, 0.86f, 0.50f, 1.0f));
             } else {
-                t_bg = ImVec4(0.08f, 0.32f, 0.20f, 1.0f);
-                t_bd = ImVec4(0.18f, 0.78f, 0.42f, 0.95f);
-                t_fg = ImVec4(0.52f, 0.98f, 0.70f, 1.0f);
+                t_bg = lt_bg(ImVec4(0.08f, 0.32f, 0.20f, 1.0f));
+                t_bd = lt_bd(ImVec4(0.18f, 0.78f, 0.42f, 0.95f));
+                t_fg = lt_fg(ImVec4(0.52f, 0.98f, 0.70f, 1.0f));
             }
         } else {
             snprintf(temp_lbl, sizeof(temp_lbl), "N/D");
-            t_bg = ImVec4(0.14f, 0.17f, 0.23f, 1.0f);
-            t_bd = ImVec4(0.30f, 0.36f, 0.46f, 0.9f);
+            t_bg = lt_bg(ImVec4(0.14f, 0.17f, 0.23f, 1.0f));
+            t_bd = lt_bd(ImVec4(0.30f, 0.36f, 0.46f, 0.9f));
             t_fg = ThemeColors::text_muted;
         }
         ImVec2 temp_p0(ix, iy), temp_p1;
@@ -225,32 +225,32 @@ SidebarActions render_sidebar(const DiskInfo* disk,
         const float smart_pad_x = 4.5f;
         const float smart_w     = std::ceil(ImGui::CalcTextSize(smart_lbl).x + smart_pad_x * 2.0f);
         ImVec2 sm_p0(ix + inner_w - smart_w, iy), sm_p1;
-        ImVec4 sm_bg = smart_frozen ? ImVec4(0.20f, 0.16f, 0.12f, 1.0f) : ImVec4(0.08f, 0.24f, 0.35f, 1.0f);
-        ImVec4 sm_bd = smart_frozen ? ImVec4(0.62f, 0.46f, 0.22f, 0.88f) : ImVec4(0.22f, 0.74f, 0.97f, 0.95f);
-        ImVec4 sm_fg = smart_frozen ? ImVec4(0.82f, 0.68f, 0.44f, 1.0f) : ImVec4(0.66f, 0.92f, 1.00f, 1.0f);
+        ImVec4 sm_bg = smart_frozen ? lt_bg(ImVec4(0.20f, 0.16f, 0.12f, 1.0f)) : lt_bg(ImVec4(0.08f, 0.24f, 0.35f, 1.0f));
+        ImVec4 sm_bd = smart_frozen ? lt_bd(ImVec4(0.62f, 0.46f, 0.22f, 0.88f)) : lt_bd(ImVec4(0.22f, 0.74f, 0.97f, 0.95f));
+        ImVec4 sm_fg = smart_frozen ? lt_fg(ImVec4(0.82f, 0.68f, 0.44f, 1.0f)) : lt_fg(ImVec4(0.66f, 0.92f, 1.00f, 1.0f));
         draw_badge_pill(dl, sm_p0, smart_lbl, sm_bg, sm_bd, sm_fg, smart_pad_x, pill_h, &sm_p1);
 
         // 3. Compact Sensor Status Pill between Temp and SMART
         const char* sens_lbl = "N/D";
         const char* sens_tip = "Sem leitura de sensor térmico neste SSD.";
-        ImVec4 s_bg(0.14f, 0.17f, 0.23f, 1.0f);
-        ImVec4 s_bd(0.30f, 0.36f, 0.46f, 0.85f);
+        ImVec4 s_bg = lt_bg(ImVec4(0.14f, 0.17f, 0.23f, 1.0f));
+        ImVec4 s_bd = lt_bd(ImVec4(0.30f, 0.36f, 0.46f, 0.85f));
         ImVec4 s_fg = ThemeColors::text_muted;
         const float mid_avail = sm_p0.x - (ix + tw + 6.0f);
         switch (tel.temp_status) {
             case TempSensorStatus::RealVarying:
                 sens_lbl = "Real";
                 sens_tip = "Sensor térmico real confirmado: a temperatura variou nesta sessão.";
-                s_bg = ImVec4(0.08f, 0.25f, 0.17f, 1.0f);
-                s_bd = ImVec4(0.18f, 0.65f, 0.36f, 0.90f);
-                s_fg = ImVec4(0.52f, 0.94f, 0.68f, 1.0f);
+                s_bg = lt_bg(ImVec4(0.08f, 0.25f, 0.17f, 1.0f));
+                s_bd = lt_bd(ImVec4(0.18f, 0.65f, 0.36f, 0.90f));
+                s_fg = lt_fg(ImVec4(0.52f, 0.94f, 0.68f, 1.0f));
                 break;
             case TempSensorStatus::PossiblyFixed:
                 sens_lbl = "Fixo?";
                 sens_tip = "Sensor possivelmente fixo/simulado: a temperatura não variou mesmo após carga.";
-                s_bg = ImVec4(0.36f, 0.22f, 0.06f, 1.0f);
-                s_bd = ImVec4(0.88f, 0.56f, 0.14f, 0.90f);
-                s_fg = ImVec4(1.00f, 0.82f, 0.45f, 1.0f);
+                s_bg = lt_bg(ImVec4(0.36f, 0.22f, 0.06f, 1.0f));
+                s_bd = lt_bd(ImVec4(0.88f, 0.56f, 0.14f, 0.90f));
+                s_fg = lt_fg(ImVec4(1.00f, 0.82f, 0.45f, 1.0f));
                 break;
             case TempSensorStatus::WaitingLoad:
                 sens_lbl = (mid_avail < 48.0f) ? "Ag." : "Aguard.";
@@ -282,16 +282,16 @@ SidebarActions render_sidebar(const DiskInfo* disk,
             float x55 = t_to_x(55.0f);
             float x70 = t_to_x(70.0f);
             dl->AddRectFilled(ImVec2(ix, bar_y), ImVec2(ix + inner_w, bar_y + bar_h), track_bg, 3.0f);
-            dl->AddRectFilled(ImVec2(ix, bar_y), ImVec2(x55, bar_y + bar_h), IM_COL32(22, 68, 44, 110), 3.0f, ImDrawFlags_RoundCornersLeft);
-            dl->AddRectFilled(ImVec2(x55, bar_y), ImVec2(x70, bar_y + bar_h), IM_COL32(115, 74, 16, 120), 0.0f);
-            dl->AddRectFilled(ImVec2(x70, bar_y), ImVec2(ix + inner_w, bar_y + bar_h), IM_COL32(120, 32, 36, 125), 3.0f, ImDrawFlags_RoundCornersRight);
+            dl->AddRectFilled(ImVec2(ix, bar_y), ImVec2(x55, bar_y + bar_h), lt_bg(IM_COL32(22, 68, 44, 110)), 3.0f, ImDrawFlags_RoundCornersLeft);
+            dl->AddRectFilled(ImVec2(x55, bar_y), ImVec2(x70, bar_y + bar_h), lt_bg(IM_COL32(115, 74, 16, 120)), 0.0f);
+            dl->AddRectFilled(ImVec2(x70, bar_y), ImVec2(ix + inner_w, bar_y + bar_h), lt_bg(IM_COL32(120, 32, 36, 125)), 3.0f, ImDrawFlags_RoundCornersRight);
 
             if (has_minmax) {
                 float xm0 = t_to_x(static_cast<float>(tel.temp_min_observed_c));
                 float xm1 = t_to_x(static_cast<float>(tel.temp_max_observed_c));
                 if (xm1 - xm0 < 3.0f) { xm0 = std::max(ix, xm0 - 1.5f); xm1 = std::min(ix + inner_w, xm0 + 3.0f); }
                 dl->AddRectFilled(ImVec2(xm0, bar_y + 1.0f), ImVec2(xm1, bar_y + bar_h - 1.0f),
-                                  IM_COL32(190, 220, 255, 130), 2.0f);
+                                  lt_pick<ImU32>(IM_COL32(190, 220, 255, 130), IM_COL32(16, 36, 84, 150)), 2.0f);
             }
 
             float xc = t_to_x(static_cast<float>(tel.temperature_c));
@@ -370,8 +370,8 @@ SidebarActions render_sidebar(const DiskInfo* disk,
         ImVec2 p0 = ImGui::GetCursorScreenPos();
         ImVec2 p1(p0.x + full_w, p0.y + card_h);
         dl->AddRectFilled(p0, p1, card_bg, 5.0f);
-        ImU32 outer_bd = any_critical ? IM_COL32(239, 68, 68, 210)
-                       : (any_warning ? IM_COL32(242, 158, 31, 175) : card_bd);
+        ImU32 outer_bd = any_critical ? lt_bd(IM_COL32(239, 68, 68, 210))
+                       : (any_warning ? lt_bd(IM_COL32(242, 158, 31, 175)) : card_bd);
         dl->AddRect(p0, p1, outer_bd, 5.0f, 0, any_critical ? 1.2f : 1.0f);
 
         const float ix      = p0.x + card_pad;
@@ -388,8 +388,8 @@ SidebarActions render_sidebar(const DiskInfo* disk,
 
             ImU32 s_bg = chip_bg;
             ImU32 s_bd = chip_bd;
-            ImVec4 p_bg(0.14f, 0.17f, 0.23f, 1.0f);
-            ImVec4 p_bd(0.30f, 0.36f, 0.46f, 0.90f);
+            ImVec4 p_bg = lt_bg(ImVec4(0.14f, 0.17f, 0.23f, 1.0f));
+            ImVec4 p_bd = lt_bd(ImVec4(0.30f, 0.36f, 0.46f, 0.90f));
             ImVec4 p_fg = ThemeColors::text_muted;
             ImVec4 v_fg = ThemeColors::text_muted;
             const char* st_lbl = "N/D";
@@ -397,30 +397,30 @@ SidebarActions render_sidebar(const DiskInfo* disk,
             switch (lvl) {
                 case CardLevel::Healthy:
                     st_lbl = "Saudável";
-                    s_bg   = IM_COL32(14, 28, 24, 235);
-                    s_bd   = IM_COL32(34, 118, 72, 165);
-                    p_bg   = ImVec4(0.08f, 0.32f, 0.20f, 1.0f);
-                    p_bd   = ImVec4(0.18f, 0.78f, 0.42f, 0.95f);
-                    p_fg   = ImVec4(0.56f, 0.98f, 0.72f, 1.0f);
-                    v_fg   = ImVec4(0.62f, 0.98f, 0.76f, 1.0f);
+                    s_bg   = lt_bg(IM_COL32(14, 28, 24, 235));
+                    s_bd   = lt_bd(IM_COL32(34, 118, 72, 165));
+                    p_bg   = lt_bg(ImVec4(0.08f, 0.32f, 0.20f, 1.0f));
+                    p_bd   = lt_bd(ImVec4(0.18f, 0.78f, 0.42f, 0.95f));
+                    p_fg   = lt_fg(ImVec4(0.56f, 0.98f, 0.72f, 1.0f));
+                    v_fg   = lt_fg(ImVec4(0.62f, 0.98f, 0.76f, 1.0f));
                     break;
                 case CardLevel::Warning:
                     st_lbl = "Alerta";
-                    s_bg   = IM_COL32(34, 24, 13, 235);
-                    s_bd   = IM_COL32(180, 118, 24, 185);
-                    p_bg   = ImVec4(0.42f, 0.24f, 0.06f, 1.0f);
-                    p_bd   = ImVec4(0.95f, 0.62f, 0.12f, 0.95f);
-                    p_fg   = ImVec4(1.00f, 0.86f, 0.50f, 1.0f);
-                    v_fg   = ImVec4(1.00f, 0.84f, 0.46f, 1.0f);
+                    s_bg   = lt_bg(IM_COL32(34, 24, 13, 235));
+                    s_bd   = lt_bd(IM_COL32(180, 118, 24, 185));
+                    p_bg   = lt_bg(ImVec4(0.42f, 0.24f, 0.06f, 1.0f));
+                    p_bd   = lt_bd(ImVec4(0.95f, 0.62f, 0.12f, 0.95f));
+                    p_fg   = lt_fg(ImVec4(1.00f, 0.86f, 0.50f, 1.0f));
+                    v_fg   = lt_fg(ImVec4(1.00f, 0.84f, 0.46f, 1.0f));
                     break;
                 case CardLevel::Critical:
                     st_lbl = "Crítico";
-                    s_bg   = IM_COL32(38, 16, 19, 235);
-                    s_bd   = IM_COL32(215, 62, 66, 200);
-                    p_bg   = ImVec4(0.44f, 0.11f, 0.13f, 1.0f);
-                    p_bd   = ImVec4(0.94f, 0.28f, 0.30f, 0.95f);
-                    p_fg   = ImVec4(1.00f, 0.78f, 0.78f, 1.0f);
-                    v_fg   = ImVec4(1.00f, 0.62f, 0.62f, 1.0f);
+                    s_bg   = lt_bg(IM_COL32(38, 16, 19, 235));
+                    s_bd   = lt_bd(IM_COL32(215, 62, 66, 200));
+                    p_bg   = lt_bg(ImVec4(0.44f, 0.11f, 0.13f, 1.0f));
+                    p_bd   = lt_bd(ImVec4(0.94f, 0.28f, 0.30f, 0.95f));
+                    p_fg   = lt_fg(ImVec4(1.00f, 0.78f, 0.78f, 1.0f));
+                    v_fg   = lt_fg(ImVec4(1.00f, 0.62f, 0.62f, 1.0f));
                     break;
                 default:
                     break;
@@ -516,11 +516,11 @@ SidebarActions render_sidebar(const DiskInfo* disk,
         dl->AddRectFilled(io0, io1, chip_bg, 4.5f);
         if (tel.has_total_written) {
             if (tbw_frac >= 0.85f) {
-                dl->AddRectFilled(w0, w1, IM_COL32(38, 16, 19, 235), 4.5f, ImDrawFlags_RoundCornersLeft);
-                io_bd = IM_COL32(215, 62, 66, 190);
+                dl->AddRectFilled(w0, w1, lt_bg(IM_COL32(38, 16, 19, 235)), 4.5f, ImDrawFlags_RoundCornersLeft);
+                io_bd = lt_bd(IM_COL32(215, 62, 66, 190));
             } else if (tbw_frac >= 0.60f) {
-                dl->AddRectFilled(w0, w1, IM_COL32(34, 24, 13, 235), 4.5f, ImDrawFlags_RoundCornersLeft);
-                io_bd = IM_COL32(180, 118, 24, 175);
+                dl->AddRectFilled(w0, w1, lt_bg(IM_COL32(34, 24, 13, 235)), 4.5f, ImDrawFlags_RoundCornersLeft);
+                io_bd = lt_bd(IM_COL32(180, 118, 24, 175));
             }
         }
         dl->AddLine(ImVec2(div_x, io0.y + 6.0f), ImVec2(div_x, io1.y - 6.0f), chip_bd, 1.0f);
@@ -818,12 +818,12 @@ SidebarActions render_sidebar(const DiskInfo* disk,
         ImU32 smart_card_bd = card_bd;
         float smart_bd_th   = 1.0f;
         if (any_critical) {
-            smart_card_bg = IM_COL32(34, 17, 21, 235);
-            smart_card_bd = IM_COL32(239, 68, 68, 220);
+            smart_card_bg = lt_bg(IM_COL32(34, 17, 21, 235));
+            smart_card_bd = lt_bd(IM_COL32(239, 68, 68, 220));
             smart_bd_th   = 1.25f;
         } else if (has_alerts) {
-            smart_card_bg = IM_COL32(34, 24, 14, 235);
-            smart_card_bd = IM_COL32(242, 158, 31, 215);
+            smart_card_bg = lt_bg(IM_COL32(34, 24, 14, 235));
+            smart_card_bd = lt_bd(IM_COL32(242, 158, 31, 215));
             smart_bd_th   = 1.20f;
         }
 
@@ -838,16 +838,16 @@ SidebarActions render_sidebar(const DiskInfo* disk,
         ImGui::BeginDisabled(!tel.available);
         int pushed_cols = 0;
         if (any_critical) {
-            ImGui::PushStyleColor(ImGuiCol_Button,        ImVec4(0.46f, 0.12f, 0.14f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.60f, 0.17f, 0.19f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImVec4(0.38f, 0.09f, 0.11f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_Text,          ImVec4(1.00f, 0.86f, 0.86f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_Button,        lt_bg(ImVec4(0.46f, 0.12f, 0.14f, 1.0f)));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, lt_bg(ImVec4(0.60f, 0.17f, 0.19f, 1.0f)));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive,  lt_bg(ImVec4(0.38f, 0.09f, 0.11f, 1.0f)));
+            ImGui::PushStyleColor(ImGuiCol_Text,          lt_fg(ImVec4(1.00f, 0.86f, 0.86f, 1.0f)));
             pushed_cols = 4;
         } else if (has_alerts) {
-            ImGui::PushStyleColor(ImGuiCol_Button,        ImVec4(0.42f, 0.25f, 0.06f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.55f, 0.34f, 0.09f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImVec4(0.34f, 0.20f, 0.05f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_Text,          ImVec4(1.00f, 0.90f, 0.62f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_Button,        lt_bg(ImVec4(0.42f, 0.25f, 0.06f, 1.0f)));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, lt_bg(ImVec4(0.55f, 0.34f, 0.09f, 1.0f)));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive,  lt_bg(ImVec4(0.34f, 0.20f, 0.05f, 1.0f)));
+            ImGui::PushStyleColor(ImGuiCol_Text,          lt_fg(ImVec4(1.00f, 0.90f, 0.62f, 1.0f)));
             pushed_cols = 4;
         }
         if (ImGui::Button("Ver S.M.A.R.T. Completo...", ImVec2(inner_w, btn_h))) {
@@ -896,14 +896,14 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                 }
 
                 ImVec4 abg = al.critical
-                    ? (hov ? ImVec4(0.56f, 0.15f, 0.17f, 1.0f) : ImVec4(0.42f, 0.10f, 0.12f, 1.0f))
-                    : (hov ? ImVec4(0.52f, 0.31f, 0.08f, 1.0f) : ImVec4(0.38f, 0.22f, 0.06f, 1.0f));
+                    ? (hov ? lt_bg(ImVec4(0.56f, 0.15f, 0.17f, 1.0f)) : lt_bg(ImVec4(0.42f, 0.10f, 0.12f, 1.0f)))
+                    : (hov ? lt_bg(ImVec4(0.52f, 0.31f, 0.08f, 1.0f)) : lt_bg(ImVec4(0.38f, 0.22f, 0.06f, 1.0f)));
                 ImVec4 abd = al.critical
-                    ? ImVec4(0.95f, 0.30f, 0.32f, 0.95f)
-                    : ImVec4(0.95f, 0.65f, 0.15f, 0.95f);
+                    ? lt_bd(ImVec4(0.95f, 0.30f, 0.32f, 0.95f))
+                    : lt_bd(ImVec4(0.95f, 0.65f, 0.15f, 0.95f));
                 ImVec4 afg = al.critical
-                    ? ImVec4(1.00f, 0.80f, 0.80f, 1.0f)
-                    : ImVec4(1.00f, 0.88f, 0.56f, 1.0f);
+                    ? lt_fg(ImVec4(1.00f, 0.80f, 0.80f, 1.0f))
+                    : lt_fg(ImVec4(1.00f, 0.88f, 0.56f, 1.0f));
                 draw_badge_pill(dl, ImVec2(ax, cur_y), al.label.c_str(), abg, abd, afg, 5.0f, alert_pill_h);
                 ax += pw + pill_gap;
                 shown = i + 1;
@@ -932,14 +932,14 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                         ImGui::SetTooltip("%s", rem_tip.c_str());
                     }
                     ImVec4 mbg = rem_crit
-                        ? (hov ? ImVec4(0.56f, 0.15f, 0.17f, 1.0f) : ImVec4(0.42f, 0.10f, 0.12f, 1.0f))
-                        : (hov ? ImVec4(0.52f, 0.31f, 0.08f, 1.0f) : ImVec4(0.38f, 0.22f, 0.06f, 1.0f));
+                        ? (hov ? lt_bg(ImVec4(0.56f, 0.15f, 0.17f, 1.0f)) : lt_bg(ImVec4(0.42f, 0.10f, 0.12f, 1.0f)))
+                        : (hov ? lt_bg(ImVec4(0.52f, 0.31f, 0.08f, 1.0f)) : lt_bg(ImVec4(0.38f, 0.22f, 0.06f, 1.0f)));
                     ImVec4 mbd = rem_crit
-                        ? ImVec4(0.95f, 0.30f, 0.32f, 0.95f)
-                        : ImVec4(0.95f, 0.65f, 0.15f, 0.95f);
+                        ? lt_bd(ImVec4(0.95f, 0.30f, 0.32f, 0.95f))
+                        : lt_bd(ImVec4(0.95f, 0.65f, 0.15f, 0.95f));
                     ImVec4 mfg = rem_crit
-                        ? ImVec4(1.00f, 0.80f, 0.80f, 1.0f)
-                        : ImVec4(1.00f, 0.88f, 0.56f, 1.0f);
+                        ? lt_fg(ImVec4(1.00f, 0.80f, 0.80f, 1.0f))
+                        : lt_fg(ImVec4(1.00f, 0.88f, 0.56f, 1.0f));
                     draw_badge_pill(dl, ImVec2(ax, cur_y), mb, mbg, mbd, mfg, 5.0f, alert_pill_h);
                 }
             }
@@ -958,13 +958,13 @@ SidebarActions render_sidebar(const DiskInfo* disk,
 
         ImVec4 p_bg, p_bd, p_fg;
         if (p_on) {
-            p_bg = thov ? ImVec4(0.46f, 0.28f, 0.07f, 1.0f) : ImVec4(0.36f, 0.21f, 0.05f, 1.0f);
-            p_bd = ImVec4(0.95f, 0.62f, 0.12f, 0.95f);
-            p_fg = ImVec4(1.00f, 0.87f, 0.48f, 1.0f);
+            p_bg = thov ? lt_bg(ImVec4(0.46f, 0.28f, 0.07f, 1.0f)) : lt_bg(ImVec4(0.36f, 0.21f, 0.05f, 1.0f));
+            p_bd = lt_bd(ImVec4(0.95f, 0.62f, 0.12f, 0.95f));
+            p_fg = lt_fg(ImVec4(1.00f, 0.87f, 0.48f, 1.0f));
         } else {
-            p_bg = thov ? ImVec4(0.16f, 0.20f, 0.27f, 1.0f) : ImVec4(0.11f, 0.14f, 0.19f, 1.0f);
-            p_bd = thov ? ImVec4(0.85f, 0.56f, 0.14f, 0.55f) : ImVec4(0.24f, 0.30f, 0.39f, 0.82f);
-            p_fg = thov ? ImVec4(0.78f, 0.83f, 0.90f, 1.0f) : ImVec4(0.54f, 0.61f, 0.70f, 1.0f);
+            p_bg = thov ? lt_bg(ImVec4(0.16f, 0.20f, 0.27f, 1.0f)) : lt_bg(ImVec4(0.11f, 0.14f, 0.19f, 1.0f));
+            p_bd = thov ? lt_bd(ImVec4(0.85f, 0.56f, 0.14f, 0.55f)) : lt_bd(ImVec4(0.24f, 0.30f, 0.39f, 0.82f));
+            p_fg = thov ? lt_fg(ImVec4(0.78f, 0.83f, 0.90f, 1.0f)) : lt_fg(ImVec4(0.54f, 0.61f, 0.70f, 1.0f));
         }
         dl->AddRectFilled(tp0, tp1, to_u32(p_bg), 4.5f);
         dl->AddRect(tp0, tp1, to_u32(p_bd), 4.5f, 0, p_on ? 1.15f : 1.0f);
@@ -1011,7 +1011,7 @@ SidebarActions render_sidebar(const DiskInfo* disk,
             ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
             dl->AddRectFilled(ImVec2(hdr_p0.x - 3.0f, hdr_p0.y - 1.0f),
                               ImVec2(hdr_p1.x + 3.0f, hdr_p1.y + 1.0f),
-                              IM_COL32(255, 255, 255, 14), 4.0f);
+                              lt_ov(IM_COL32(255, 255, 255, 14)), 4.0f);
             ImGui::SetTooltip("%s", disk_info_expanded
                 ? "Clique para recolher Informações do disco"
                 : "Clique para expandir Informações do disco");
@@ -1077,15 +1077,15 @@ SidebarActions render_sidebar(const DiskInfo* disk,
             // 0. Media type pill: SSD (blue) or HD (amber) — matching top disk selector
             if (disk->is_ssd_likely) {
                 emit_sum_pill("##di_media", "SSD",
-                              ImVec4(0.08f, 0.24f, 0.42f, 1.0f),
-                              ImVec4(0.24f, 0.64f, 0.98f, 0.95f),
-                              ImVec4(0.72f, 0.92f, 1.00f, 1.0f),
+                              lt_bg(ImVec4(0.08f, 0.24f, 0.42f, 1.0f)),
+                              lt_bd(ImVec4(0.24f, 0.64f, 0.98f, 0.95f)),
+                              lt_fg(ImVec4(0.72f, 0.92f, 1.00f, 1.0f)),
                               "Tipo de mídia: SSD (estado sólido — otimizado para análise no MonkeyDisk).");
             } else {
                 emit_sum_pill("##di_media", "HD",
-                              ImVec4(0.44f, 0.25f, 0.06f, 1.0f),
-                              ImVec4(0.95f, 0.64f, 0.14f, 0.95f),
-                              ImVec4(1.00f, 0.88f, 0.54f, 1.0f),
+                              lt_bg(ImVec4(0.44f, 0.25f, 0.06f, 1.0f)),
+                              lt_bd(ImVec4(0.95f, 0.64f, 0.14f, 0.95f)),
+                              lt_fg(ImVec4(1.00f, 0.88f, 0.54f, 1.0f)),
                               "Tipo de mídia: HD mecânico (disco rígido magnético).\nAtenção: o MonkeyDisk é otimizado para SSDs SATA/NVMe; para HDs mecânicos recomenda-se o Disk Analyzer tradicional.");
             }
 
@@ -1095,33 +1095,33 @@ SidebarActions render_sidebar(const DiskInfo* disk,
             snprintf(tip_ps, sizeof(tip_ps), "Tabela de partições: %s (%zu partições detectadas).",
                      pstyle.c_str(), disk->partitions.size());
             emit_sum_pill("##di_ps", pstyle.c_str(),
-                          ImVec4(0.12f, 0.16f, 0.23f, 1.0f),
-                          ImVec4(0.28f, 0.36f, 0.48f, 0.92f),
+                          lt_bg(ImVec4(0.12f, 0.16f, 0.23f, 1.0f)),
+                          lt_bd(ImVec4(0.28f, 0.36f, 0.48f, 0.92f)),
                           ThemeColors::text_primary, tip_ps);
 
             // 2. Protocol pill (NVMe / SATA / SAS / USB)
             const char* proto_lbl = "N/D";
-            ImVec4 pr_bg(0.12f, 0.16f, 0.23f, 1.0f);
-            ImVec4 pr_bd(0.28f, 0.36f, 0.48f, 0.92f);
+            ImVec4 pr_bg = lt_bg(ImVec4(0.12f, 0.16f, 0.23f, 1.0f));
+            ImVec4 pr_bd = lt_bd(ImVec4(0.28f, 0.36f, 0.48f, 0.92f));
             ImVec4 pr_fg = ThemeColors::text_muted;
             if (is_nvme_like(disk->interface_kind)) {
                 proto_lbl = "NVMe";
-                pr_bg = ImVec4(0.08f, 0.24f, 0.35f, 1.0f);
-                pr_bd = ImVec4(0.22f, 0.74f, 0.97f, 0.95f);
-                pr_fg = ImVec4(0.66f, 0.92f, 1.00f, 1.0f);
+                pr_bg = lt_bg(ImVec4(0.08f, 0.24f, 0.35f, 1.0f));
+                pr_bd = lt_bd(ImVec4(0.22f, 0.74f, 0.97f, 0.95f));
+                pr_fg = lt_fg(ImVec4(0.66f, 0.92f, 1.00f, 1.0f));
             } else if (disk->interface_kind == InterfaceKind::SATA || disk->interface_kind == InterfaceKind::USB_SATA) {
                 proto_lbl = "SATA";
-                pr_bg = ImVec4(0.08f, 0.28f, 0.18f, 1.0f);
-                pr_bd = ImVec4(0.18f, 0.74f, 0.40f, 0.92f);
-                pr_fg = ImVec4(0.56f, 0.96f, 0.72f, 1.0f);
+                pr_bg = lt_bg(ImVec4(0.08f, 0.28f, 0.18f, 1.0f));
+                pr_bd = lt_bd(ImVec4(0.18f, 0.74f, 0.40f, 0.92f));
+                pr_fg = lt_fg(ImVec4(0.56f, 0.96f, 0.72f, 1.0f));
             } else if (disk->interface_kind == InterfaceKind::SAS_SCSI) {
                 proto_lbl = "SAS";
                 pr_fg = ThemeColors::text_primary;
             } else if (disk->interface_kind == InterfaceKind::USB_Generic) {
                 proto_lbl = "USB";
-                pr_bg = ImVec4(0.36f, 0.22f, 0.06f, 1.0f);
-                pr_bd = ImVec4(0.92f, 0.60f, 0.14f, 0.95f);
-                pr_fg = ImVec4(1.00f, 0.86f, 0.50f, 1.0f);
+                pr_bg = lt_bg(ImVec4(0.36f, 0.22f, 0.06f, 1.0f));
+                pr_bd = lt_bd(ImVec4(0.92f, 0.60f, 0.14f, 0.95f));
+                pr_fg = lt_fg(ImVec4(1.00f, 0.86f, 0.50f, 1.0f));
             }
             char tip_pr[128];
             snprintf(tip_pr, sizeof(tip_pr), "Interface: %s%s%s",
@@ -1141,8 +1141,8 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                      format_bytes(disk->total_bytes).c_str(),
                      static_cast<unsigned long long>(disk->total_lbas), disk->sector_size);
             emit_sum_pill("##di_cap", cap_lbl,
-                          ImVec4(0.12f, 0.16f, 0.23f, 1.0f),
-                          ImVec4(0.28f, 0.36f, 0.48f, 0.92f),
+                          lt_bg(ImVec4(0.12f, 0.16f, 0.23f, 1.0f)),
+                          lt_bd(ImVec4(0.28f, 0.36f, 0.48f, 0.92f)),
                           ThemeColors::text_primary, tip_cap);
 
             // 4. Space used % pill (when mounted volumes exist)
@@ -1152,17 +1152,17 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                 snprintf(upct_lbl, sizeof(upct_lbl), "%.0f%%", ufrac * 100.0f);
                 ImVec4 u_bg, u_bd, u_fg;
                 if (ufrac >= 0.90f) {
-                    u_bg = ImVec4(0.42f, 0.10f, 0.12f, 1.0f);
-                    u_bd = ImVec4(0.94f, 0.28f, 0.30f, 0.95f);
-                    u_fg = ImVec4(1.00f, 0.80f, 0.80f, 1.0f);
+                    u_bg = lt_bg(ImVec4(0.42f, 0.10f, 0.12f, 1.0f));
+                    u_bd = lt_bd(ImVec4(0.94f, 0.28f, 0.30f, 0.95f));
+                    u_fg = lt_fg(ImVec4(1.00f, 0.80f, 0.80f, 1.0f));
                 } else if (ufrac >= 0.75f) {
-                    u_bg = ImVec4(0.38f, 0.22f, 0.06f, 1.0f);
-                    u_bd = ImVec4(0.95f, 0.62f, 0.12f, 0.95f);
-                    u_fg = ImVec4(1.00f, 0.86f, 0.52f, 1.0f);
+                    u_bg = lt_bg(ImVec4(0.38f, 0.22f, 0.06f, 1.0f));
+                    u_bd = lt_bd(ImVec4(0.95f, 0.62f, 0.12f, 0.95f));
+                    u_fg = lt_fg(ImVec4(1.00f, 0.86f, 0.52f, 1.0f));
                 } else {
-                    u_bg = ImVec4(0.08f, 0.24f, 0.35f, 1.0f);
-                    u_bd = ImVec4(0.22f, 0.74f, 0.97f, 0.92f);
-                    u_fg = ImVec4(0.68f, 0.92f, 1.00f, 1.0f);
+                    u_bg = lt_bg(ImVec4(0.08f, 0.24f, 0.35f, 1.0f));
+                    u_bd = lt_bd(ImVec4(0.22f, 0.74f, 0.97f, 0.92f));
+                    u_fg = lt_fg(ImVec4(0.68f, 0.92f, 1.00f, 1.0f));
                 }
                 char tip_u[160];
                 snprintf(tip_u, sizeof(tip_u), "Espaço em uso: %.0f%% (%s)\nUsado: %s  |  Livre: %s",
@@ -1188,14 +1188,14 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                     ImGui::SetTooltip("Adaptador USB detectado (%s).\nA velocidade máxima e alguns comandos S.M.A.R.T. podem ser limitados pela ponte USB.",
                                       disk->bus_detail.c_str());
                 }
-                dl->AddRectFilled(ub0, ub1, IM_COL32(58, 36, 12, 245), 4.0f);
-                dl->AddRect(ub0, ub1, IM_COL32(242, 158, 31, 215), 4.0f, 0, 1.1f);
+                dl->AddRectFilled(ub0, ub1, lt_bg(IM_COL32(58, 36, 12, 245)), 4.0f);
+                dl->AddRect(ub0, ub1, lt_bd(IM_COL32(242, 158, 31, 215)), 4.0f, 0, 1.1f);
                 const char* usb_lbl = "Via Adaptador USB";
                 ImVec2 usz = small_font->CalcTextSizeA(sm_sz, FLT_MAX, 0.0f, usb_lbl);
                 dl->AddText(small_font, sm_sz,
                             ImVec2(std::floor(ub0.x + (inner_w - usz.x) * 0.5f),
                                    std::floor(ub0.y + (usb_h - sm_sz) * 0.5f)),
-                            to_u32(ImVec4(1.00f, 0.86f, 0.50f, 1.0f)), usb_lbl);
+                            to_u32(lt_fg(ImVec4(1.00f, 0.86f, 0.50f, 1.0f))), usb_lbl);
                 cur_y += usb_h;
             }
         }
@@ -1304,19 +1304,19 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                     ImGui::InvisibleButton(pid, ImVec2(inner_w, row_h));
                     bool rhov = ImGui::IsItemHovered();
 
-                    dl->AddRectFilled(rp0, rp1, rhov ? IM_COL32(28, 36, 52, 255) : chip_bg, 3.5f);
-                    dl->AddRect(rp0, rp1, rhov ? IM_COL32(72, 92, 124, 235) : chip_bd, 3.5f, 0, 1.0f);
+                    dl->AddRectFilled(rp0, rp1, rhov ? lt_bg(IM_COL32(28, 36, 52, 255)) : chip_bg, 3.5f);
+                    dl->AddRect(rp0, rp1, rhov ? lt_bd(IM_COL32(72, 92, 124, 235)) : chip_bd, 3.5f, 0, 1.0f);
 
                     // Left badge: Drive letter (e.g. "C:") if mounted, otherwise type ("EFI", "MSR", "Recup.", etc.)
                     const bool mounted = !pt.letter.empty();
                     const std::string badge_txt = mounted ? pt.letter : pt.type_label;
-                    ImVec4 b_bg = mounted ? ImVec4(0.08f, 0.25f, 0.36f, 1.0f) : ImVec4(0.15f, 0.18f, 0.25f, 1.0f);
-                    ImVec4 b_bd = mounted ? ImVec4(0.22f, 0.72f, 0.96f, 0.90f) : ImVec4(0.32f, 0.39f, 0.50f, 0.85f);
-                    ImVec4 b_fg = mounted ? ImVec4(0.68f, 0.92f, 1.00f, 1.0f) : ThemeColors::text_muted;
+                    ImVec4 b_bg = mounted ? lt_bg(ImVec4(0.08f, 0.25f, 0.36f, 1.0f)) : lt_bg(ImVec4(0.15f, 0.18f, 0.25f, 1.0f));
+                    ImVec4 b_bd = mounted ? lt_bd(ImVec4(0.22f, 0.72f, 0.96f, 0.90f)) : lt_bd(ImVec4(0.32f, 0.39f, 0.50f, 0.85f));
+                    ImVec4 b_fg = mounted ? lt_fg(ImVec4(0.68f, 0.92f, 1.00f, 1.0f)) : ThemeColors::text_muted;
                     if (!mounted && (pt.type_label == "EFI" || pt.type_label == "Recup.")) {
-                        b_bg = ImVec4(0.24f, 0.19f, 0.10f, 1.0f);
-                        b_bd = ImVec4(0.72f, 0.52f, 0.18f, 0.85f);
-                        b_fg = ImVec4(0.95f, 0.80f, 0.48f, 1.0f);
+                        b_bg = lt_bg(ImVec4(0.24f, 0.19f, 0.10f, 1.0f));
+                        b_bd = lt_bd(ImVec4(0.72f, 0.52f, 0.18f, 0.85f));
+                        b_fg = lt_fg(ImVec4(0.95f, 0.80f, 0.48f, 1.0f));
                     }
                     const float b_h = 16.0f;
                     const float b_y = std::floor(rp0.y + (row_h - b_h) * 0.5f);

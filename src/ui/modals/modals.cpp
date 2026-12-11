@@ -240,7 +240,7 @@ ModalActions render_modals(ModalsState& st,
             ImGui::Separator();
 
             // Prominent Disk Identity Verification Box
-            ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.18f, 0.09f, 0.09f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, lt_bg(ImVec4(0.18f, 0.09f, 0.09f, 1.0f)));
             ImGui::PushStyleColor(ImGuiCol_Border, ThemeColors::accent_red);
             ImGui::BeginChild("##DiskVerifyBox", ImVec2(-1, 108.0f), true);
             ImGui::Text("Disco alvo: PhysicalDrive%d (%s)", disk->disk_number, interface_kind_label(disk->interface_kind));
@@ -297,8 +297,8 @@ ModalActions render_modals(ModalsState& st,
             ImGui::Separator();
 
             ImGui::BeginDisabled(!code_matches);
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.72f, 0.16f, 0.16f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.86f, 0.22f, 0.22f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_Button, lt_bg(ImVec4(0.72f, 0.16f, 0.16f, 1.0f)));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, lt_bg(ImVec4(0.86f, 0.22f, 0.22f, 1.0f)));
             const char* btn_txt = st.wipe_partitions
                 ? "Limpar Disco e Liberar Modo Bancada"
                 : "Liberar Modo Bancada neste SSD";
@@ -478,19 +478,19 @@ ModalActions render_modals(ModalsState& st,
                     const char* sev_txt = "OK";
                     if (it.sev == SmartSeverity::Critical) {
                         sev_txt = "CRÍTICO";
-                        bg = ImVec4(0.28f, 0.09f, 0.10f, 1.0f);
-                        bd = ImVec4(0.92f, 0.28f, 0.30f, 0.90f);
-                        fg = ImVec4(1.00f, 0.68f, 0.68f, 1.0f);
+                        bg = lt_bg(ImVec4(0.28f, 0.09f, 0.10f, 1.0f));
+                        bd = lt_bd(ImVec4(0.92f, 0.28f, 0.30f, 0.90f));
+                        fg = lt_fg(ImVec4(1.00f, 0.68f, 0.68f, 1.0f));
                     } else if (it.sev == SmartSeverity::Warning) {
                         sev_txt = "ALERTA";
-                        bg = ImVec4(0.26f, 0.18f, 0.06f, 1.0f);
-                        bd = ImVec4(0.92f, 0.62f, 0.14f, 0.88f);
-                        fg = ImVec4(1.00f, 0.85f, 0.45f, 1.0f);
+                        bg = lt_bg(ImVec4(0.26f, 0.18f, 0.06f, 1.0f));
+                        bd = lt_bd(ImVec4(0.92f, 0.62f, 0.14f, 0.88f));
+                        fg = lt_fg(ImVec4(1.00f, 0.85f, 0.45f, 1.0f));
                     } else {
                         sev_txt = "OK";
-                        bg = ImVec4(0.08f, 0.24f, 0.16f, 1.0f);
-                        bd = ImVec4(0.18f, 0.72f, 0.40f, 0.88f);
-                        fg = ImVec4(0.50f, 0.96f, 0.68f, 1.0f);
+                        bg = lt_bg(ImVec4(0.08f, 0.24f, 0.16f, 1.0f));
+                        bd = lt_bd(ImVec4(0.18f, 0.72f, 0.40f, 0.88f));
+                        fg = lt_fg(ImVec4(0.50f, 0.96f, 0.68f, 1.0f));
                     }
 
                     ImGui::PushStyleColor(ImGuiCol_ChildBg, bg);
@@ -524,8 +524,8 @@ ModalActions render_modals(ModalsState& st,
                 float rem = ImGui::GetContentRegionAvail().x;
                 if (rem > fw) ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (rem - fw));
                 if (st.smart_only_alerts) {
-                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.42f, 0.25f, 0.06f, 1.0f));
-                    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.55f, 0.34f, 0.08f, 1.0f));
+                    ImGui::PushStyleColor(ImGuiCol_Button, lt_bg(ImVec4(0.42f, 0.25f, 0.06f, 1.0f)));
+                    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, lt_bg(ImVec4(0.55f, 0.34f, 0.08f, 1.0f)));
                 }
                 if (ImGui::Button(filt_lbl, ImVec2(fw, 0.0f))) {
                     st.smart_only_alerts = !st.smart_only_alerts;
@@ -554,9 +554,9 @@ ModalActions render_modals(ModalsState& st,
                             shown++;
 
                             ImGui::TableNextRow();
-                            ImU32 row_bg = (ev.sev == SmartSeverity::Critical) ? IM_COL32(138, 30, 34, 115)
-                                         : (ev.sev == SmartSeverity::Warning)  ? IM_COL32(118, 84, 18, 95)
-                                                                               : IM_COL32(22, 66, 42, 68);
+                            ImU32 row_bg = (ev.sev == SmartSeverity::Critical) ? lt_bg(IM_COL32(138, 30, 34, 115))
+                                         : (ev.sev == SmartSeverity::Warning)  ? lt_bg(IM_COL32(118, 84, 18, 95))
+                                                                               : lt_bg(IM_COL32(22, 66, 42, 68));
                             ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, row_bg);
 
                             ImGui::TableNextColumn();
@@ -811,9 +811,9 @@ ModalActions render_modals(ModalsState& st,
 
             ImGui::BeginDisabled(!can_save);
             if (can_save) {
-                ImGui::PushStyleColor(ImGuiCol_Button,        ImVec4(0.11f, 0.56f, 0.30f, 1.0f));
-                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.15f, 0.68f, 0.37f, 1.0f));
-                ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImVec4(0.09f, 0.48f, 0.25f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_Button,        lt_bg(ImVec4(0.11f, 0.56f, 0.30f, 1.0f)));
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, lt_bg(ImVec4(0.15f, 0.68f, 0.37f, 1.0f)));
+                ImGui::PushStyleColor(ImGuiCol_ButtonActive,  lt_bg(ImVec4(0.09f, 0.48f, 0.25f, 1.0f)));
             }
             if (ImGui::Button("Salvar", ImVec2(btn_w, 0.0f))) {
                 thresholds               = st.draft_thresholds;
