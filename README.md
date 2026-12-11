@@ -1,4 +1,4 @@
-# MonkeyDisk v2.0 (preview) — Diagnóstico Avançado para SSDs SATA e NVMe
+# MonkeyDisk v2.0 — Diagnóstico Avançado para SSDs SATA e NVMe
 
 Ferramenta portátil (executável único, sem instalação) inspirada na abordagem visual do PC-3000 Disk Analyzer e reconstruída do zero em **C++20 + Dear ImGui + ImPlot + DirectX 11 (com fallback WARP)** para diagnóstico moderno de **SSDs SATA e NVMe** no **Windows 10/11** e no **Sergei Strelec Win10PE x64**.
 
