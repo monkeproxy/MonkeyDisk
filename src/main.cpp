@@ -30,6 +30,10 @@
 #include <string>
 #include <vector>
 
+using md::ui::lt_bg;
+using md::ui::lt_bd;
+using md::ui::lt_fg;
+
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 namespace {
@@ -220,7 +224,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     // Default windowed mode at 800x600 (minimum size enforced via WM_GETMINMAXINFO)
     HWND hwnd = CreateWindowW(
         wc.lpszClassName,
-        L"MonkeyDisk v1.8.8 — Diagnóstico Avançado para SSDs SATA e NVMe",
+        L"MonkeyDisk v2.0 — Diagnóstico Avançado para SSDs SATA e NVMe",
         WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT, CW_USEDEFAULT, 800, 600,
         nullptr, nullptr, wc.hInstance, nullptr
@@ -229,7 +233,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     if (!CreateDeviceD3D(hwnd)) {
         CleanupDeviceD3D();
         UnregisterClassW(wc.lpszClassName, wc.hInstance);
-        MessageBoxW(nullptr, L"Falha ao inicializar DirectX 11 (Hardware e WARP).", L"MonkeyDisk v1.8.8", MB_OK | MB_ICONERROR);
+        MessageBoxW(nullptr, L"Falha ao inicializar DirectX 11 (Hardware e WARP).", L"MonkeyDisk v2.0", MB_OK | MB_ICONERROR);
         return 1;
     }
 
@@ -249,7 +253,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     ImFont* brand_font = nullptr;
     load_system_fonts(io, chart_fonts, big_font, brand_font);
     md::ui::bake_top_bar_icons_into_font_atlas(io.Fonts);
-    md::ui::apply_monkeydisk_theme();
+    bool pending_theme_toggle = false;
+    bool light_mode = false; // Dark Mode by default (toggle in the top bar)
+    md::ui::apply_monkeydisk_theme(light_mode);
 
     ImGui_ImplWin32_Init(hwnd);
     ImGui_ImplDX11_Init(g_pd3dDevice, g_pd3dDeviceContext);
@@ -361,6 +367,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         md::TelemetrySnapshot tel_snap = telemetry.snapshot();
         md::MetricsSnapshot   met_snap = metrics.snapshot();
 
+        if (pending_theme_toggle) {
+            pending_theme_toggle = false;
+            light_mode = !light_mode;
+            md::ui::apply_monkeydisk_theme(light_mode);
+        }
+
         ImGui_ImplDX11_NewFrame();
         ImGui_ImplWin32_NewFrame();
         ImGui::NewFrame();
@@ -412,6 +424,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         }
         if (top_act.open_unlock_modal)   modals_state.open_unlock_req = true;
         if (top_act.open_settings_modal) modals_state.open_settings_req = true;
+        if (top_act.toggle_theme) pending_theme_toggle = true; // applied at the start of the next frame (style stack is not balanced mid-frame)
 
         if (top_act.start_test && cur_disk) {
             md::TestConfig run_cfg = config;
@@ -515,8 +528,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
             ImGui::SetNextWindowSizeConstraints(ImVec2(220.0f, 0.0f), ImVec2(460.0f, 120.0f));
             ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 6.0f);
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 9.0f));
-            ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.11f, 0.14f, 0.20f, 1.00f));
-            ImGui::PushStyleColor(ImGuiCol_Border,   ImVec4(0.95f, 0.62f, 0.10f, 1.00f));
+            ImGui::PushStyleColor(ImGuiCol_WindowBg, lt_bg(ImVec4(0.11f, 0.14f, 0.20f, 1.00f)));
+            ImGui::PushStyleColor(ImGuiCol_Border,   lt_bd(ImVec4(0.95f, 0.62f, 0.10f, 1.00f)));
             ImGuiWindowFlags toast_flags = ImGuiWindowFlags_NoDecoration |
                                            ImGuiWindowFlags_AlwaysAutoResize |
                                            ImGuiWindowFlags_NoSavedSettings |
@@ -545,12 +558,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                     bool dismiss = ImGui::InvisibleButton("##DismissToastPill", ImVec2(pill_sz, pill_sz));
                     bool bhov    = ImGui::IsItemHovered();
                     ImDrawList* bdl = ImGui::GetWindowDrawList();
-                    ImU32 bg_col = bhov ? IM_COL32(84, 56, 26, 255)
-                                        : IM_COL32(60, 41, 21, 255);
-                    ImU32 bd_col = bhov ? IM_COL32(196, 136, 56, 245)
-                                        : IM_COL32(142, 98, 42, 215);
-                    ImU32 x_col  = bhov ? IM_COL32(238, 192, 114, 255)
-                                        : IM_COL32(196, 150, 84, 235);
+                    ImU32 bg_col = bhov ? lt_bg(IM_COL32(84, 56, 26, 255))
+                                        : lt_bg(IM_COL32(60, 41, 21, 255));
+                    ImU32 bd_col = bhov ? lt_bd(IM_COL32(196, 136, 56, 245))
+                                        : lt_bd(IM_COL32(142, 98, 42, 215));
+                    ImU32 x_col  = bhov ? lt_fg(IM_COL32(238, 192, 114, 255))
+                                        : lt_fg(IM_COL32(196, 150, 84, 235));
                     bdl->AddRectFilled(bp0, bp1, bg_col, 5.0f);
                     bdl->AddRect(bp0, bp1, bd_col, 5.0f, 0, 1.0f);
                     const char* x_lbl = "X";
@@ -570,7 +583,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                     dl->AddRectFilled(
                         ImVec2(wp.x + 2.0f, wp.y + ws.y - 2.5f),
                         ImVec2(wp.x + 2.0f + (ws.x - 4.0f) * frac, wp.y + ws.y - 0.5f),
-                        IM_COL32(245, 158, 11, 220),
+                        lt_bd(IM_COL32(245, 158, 11, 220)),
                         1.0f
                     );
                 }
@@ -586,7 +599,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
         // Render DX11 frame
         ImGui::Render();
-        const float clear_color[4] = { 0.06f, 0.08f, 0.11f, 1.00f };
+        const float clear_color[4] = { md::ui::ThemeColors::bg_main.x, md::ui::ThemeColors::bg_main.y, md::ui::ThemeColors::bg_main.z, 1.00f };
         g_pd3dDeviceContext->OMSetRenderTargets(1, &g_mainRenderTargetView, nullptr);
         g_pd3dDeviceContext->ClearRenderTargetView(g_mainRenderTargetView, clear_color);
         ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());

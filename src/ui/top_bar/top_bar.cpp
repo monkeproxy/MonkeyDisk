@@ -69,37 +69,37 @@ void draw_disk_entry_with_pills(ImDrawList* dl, ImVec2 row_min, ImVec2 row_max,
     // 1. Media type pill: SSD (blue) or HD (amber)
     if (d.is_ssd_likely) {
         x += draw_combo_pill(dl, pfont, sm_sz, ImVec2(x, pill_y), "SSD",
-                             ImVec4(0.08f, 0.24f, 0.42f, 1.0f),
-                             ImVec4(0.24f, 0.64f, 0.98f, 0.95f),
-                             ImVec4(0.72f, 0.92f, 1.00f, 1.0f), 4.5f, pill_h);
+                             lt_bg(ImVec4(0.08f, 0.24f, 0.42f, 1.0f)),
+                             lt_bd(ImVec4(0.24f, 0.64f, 0.98f, 0.95f)),
+                             lt_fg(ImVec4(0.72f, 0.92f, 1.00f, 1.0f)), 4.5f, pill_h);
     } else {
         x += draw_combo_pill(dl, pfont, sm_sz, ImVec2(x, pill_y), "HD",
-                             ImVec4(0.44f, 0.25f, 0.06f, 1.0f),
-                             ImVec4(0.95f, 0.64f, 0.14f, 0.95f),
-                             ImVec4(1.00f, 0.88f, 0.54f, 1.0f), 4.5f, pill_h);
+                             lt_bg(ImVec4(0.44f, 0.25f, 0.06f, 1.0f)),
+                             lt_bd(ImVec4(0.95f, 0.64f, 0.14f, 0.95f)),
+                             lt_fg(ImVec4(1.00f, 0.88f, 0.54f, 1.0f)), 4.5f, pill_h);
     }
     x += 4.0f;
 
     // 2. Protocol pill: NVMe (cyan) / SATA (green) / fallback
     const char* proto_lbl = "N/D";
-    ImVec4 pr_bg(0.12f, 0.16f, 0.23f, 1.0f);
-    ImVec4 pr_bd(0.30f, 0.38f, 0.50f, 0.92f);
+    ImVec4 pr_bg = lt_bg(ImVec4(0.12f, 0.16f, 0.23f, 1.0f));
+    ImVec4 pr_bd = lt_bd(ImVec4(0.30f, 0.38f, 0.50f, 0.92f));
     ImVec4 pr_fg = ThemeColors::text_muted;
     if (is_nvme_like(d.interface_kind)) {
         proto_lbl = "NVMe";
-        pr_bg = ImVec4(0.08f, 0.24f, 0.35f, 1.0f);
-        pr_bd = ImVec4(0.22f, 0.74f, 0.97f, 0.95f);
-        pr_fg = ImVec4(0.66f, 0.92f, 1.00f, 1.0f);
+        pr_bg = lt_bg(ImVec4(0.08f, 0.24f, 0.35f, 1.0f));
+        pr_bd = lt_bd(ImVec4(0.22f, 0.74f, 0.97f, 0.95f));
+        pr_fg = lt_fg(ImVec4(0.66f, 0.92f, 1.00f, 1.0f));
     } else if (d.interface_kind == InterfaceKind::SATA || d.interface_kind == InterfaceKind::USB_SATA) {
         proto_lbl = "SATA";
-        pr_bg = ImVec4(0.08f, 0.28f, 0.18f, 1.0f);
-        pr_bd = ImVec4(0.18f, 0.74f, 0.40f, 0.92f);
-        pr_fg = ImVec4(0.56f, 0.96f, 0.72f, 1.0f);
+        pr_bg = lt_bg(ImVec4(0.08f, 0.28f, 0.18f, 1.0f));
+        pr_bd = lt_bd(ImVec4(0.18f, 0.74f, 0.40f, 0.92f));
+        pr_fg = lt_fg(ImVec4(0.56f, 0.96f, 0.72f, 1.0f));
     } else if (d.interface_kind == InterfaceKind::USB_Generic) {
         proto_lbl = "USB";
-        pr_bg = ImVec4(0.36f, 0.22f, 0.06f, 1.0f);
-        pr_bd = ImVec4(0.92f, 0.60f, 0.14f, 0.95f);
-        pr_fg = ImVec4(1.00f, 0.86f, 0.50f, 1.0f);
+        pr_bg = lt_bg(ImVec4(0.36f, 0.22f, 0.06f, 1.0f));
+        pr_bd = lt_bd(ImVec4(0.92f, 0.60f, 0.14f, 0.95f));
+        pr_fg = lt_fg(ImVec4(1.00f, 0.86f, 0.50f, 1.0f));
     } else if (d.interface_kind == InterfaceKind::SAS_SCSI) {
         proto_lbl = "SAS";
         pr_fg = ThemeColors::text_primary;
@@ -114,14 +114,14 @@ void draw_disk_entry_with_pills(ImDrawList* dl, ImVec2 row_min, ImVec2 row_max,
         x += 4.0f;
         const char* prot_lbl = d.is_os_disk ? "SO" : (d.is_winpe_ramdisk ? "WinPE" : "App/USB");
         ImVec4 pt_bg = d.is_os_disk
-            ? ImVec4(0.24f, 0.16f, 0.34f, 1.0f)
-            : (d.is_winpe_ramdisk ? ImVec4(0.20f, 0.18f, 0.34f, 1.0f) : ImVec4(0.28f, 0.20f, 0.10f, 1.0f));
+            ? lt_bg(ImVec4(0.24f, 0.16f, 0.34f, 1.0f))
+            : (d.is_winpe_ramdisk ? lt_bg(ImVec4(0.20f, 0.18f, 0.34f, 1.0f)) : lt_bg(ImVec4(0.28f, 0.20f, 0.10f, 1.0f)));
         ImVec4 pt_bd = d.is_os_disk
-            ? ImVec4(0.66f, 0.44f, 0.92f, 0.92f)
-            : (d.is_winpe_ramdisk ? ImVec4(0.56f, 0.52f, 0.94f, 0.92f) : ImVec4(0.84f, 0.58f, 0.22f, 0.92f));
+            ? lt_bd(ImVec4(0.66f, 0.44f, 0.92f, 0.92f))
+            : (d.is_winpe_ramdisk ? lt_bd(ImVec4(0.56f, 0.52f, 0.94f, 0.92f)) : lt_bd(ImVec4(0.84f, 0.58f, 0.22f, 0.92f)));
         ImVec4 pt_fg = d.is_os_disk
-            ? ImVec4(0.86f, 0.74f, 1.00f, 1.0f)
-            : (d.is_winpe_ramdisk ? ImVec4(0.82f, 0.80f, 1.00f, 1.0f) : ImVec4(0.98f, 0.84f, 0.56f, 1.0f));
+            ? lt_fg(ImVec4(0.86f, 0.74f, 1.00f, 1.0f))
+            : (d.is_winpe_ramdisk ? lt_fg(ImVec4(0.82f, 0.80f, 1.00f, 1.0f)) : lt_fg(ImVec4(0.98f, 0.84f, 0.56f, 1.0f)));
         x += draw_combo_pill(dl, pfont, sm_sz, ImVec2(x, pill_y), prot_lbl, pt_bg, pt_bd, pt_fg, 4.5f, pill_h);
     }
     x += 6.0f;
@@ -131,7 +131,7 @@ void draw_disk_entry_with_pills(ImDrawList* dl, ImVec2 row_min, ImVec2 row_max,
     ImFont* main_font = ImGui::GetFont();
     float main_sz = ImGui::GetFontSize();
     ImVec2 lsz = main_font->CalcTextSizeA(main_sz, FLT_MAX, 0.0f, lbl.c_str());
-    ImVec4 txt_col = highlight_hd_text ? ImVec4(1.00f, 0.90f, 0.66f, 1.0f) : ThemeColors::text_primary;
+    ImVec4 txt_col = highlight_hd_text ? lt_fg(ImVec4(1.00f, 0.90f, 0.66f, 1.0f)) : ThemeColors::text_primary;
     dl->AddText(main_font, main_sz,
                 ImVec2(std::floor(x), std::floor(row_min.y + (row_h - lsz.y) * 0.5f)),
                 col_u32(txt_col), lbl.c_str());
@@ -216,13 +216,49 @@ bool render_square_icon_pill(const char* id,
     bool hovered = ImGui::IsItemHovered();
 
     ImVec4 bg = (enabled && hovered) ? st.bg_hover : st.bg;
-    float alpha_mul = enabled ? 1.0f : 0.42f;
+    float alpha_mul = enabled ? 1.0f : (is_light() ? 0.62f : 0.42f);
 
     ImDrawList* dl = ImGui::GetWindowDrawList();
     dl->AddRectFilled(p0, p1, col_u32(bg, enabled ? 1.0f : 0.65f), 4.5f);
     dl->AddRect(p0, p1, col_u32(st.border, alpha_mul), 4.5f, 0, st.border_thick);
 
     draw_atlas_icon(dl, p0, side, side, uv0, uv1, col_u32(st.icon, alpha_mul));
+
+    if (hovered && tooltip && tooltip[0]) {
+        ImGui::SetTooltip("%s", tooltip);
+    }
+    return clicked;
+}
+
+// Theme toggle pill (same square pill aesthetic). Icon is drawn procedurally:
+//   Light Mode active -> sun  (☼)    Dark Mode active -> crescent moon (☾)
+bool render_theme_pill(const char* id, float side, const SquarePillStyle& st, bool light_active, const char* tooltip) {
+    ImVec2 p0 = ImGui::GetCursorScreenPos();
+    ImVec2 p1(p0.x + side, p0.y + side);
+    bool clicked = ImGui::InvisibleButton(id, ImVec2(side, side));
+    bool hovered = ImGui::IsItemHovered();
+
+    const ImVec4 bg = hovered ? st.bg_hover : st.bg;
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    dl->AddRectFilled(p0, p1, col_u32(bg), 4.5f);
+    dl->AddRect(p0, p1, col_u32(st.border), 4.5f, 0, st.border_thick);
+
+    const ImU32 ic = col_u32(st.icon);
+    const ImVec2 c(std::floor(p0.x + side * 0.5f) + 0.5f, std::floor(p0.y + side * 0.5f) + 0.5f);
+    if (light_active) {
+        // ☼ : ring + 8 rays
+        dl->AddCircle(c, 3.6f, ic, 20, 1.5f);
+        for (int i = 0; i < 8; ++i) {
+            const float a  = static_cast<float>(i) * 0.78539816f;
+            const float ca = std::cos(a), sa = std::sin(a);
+            dl->AddLine(ImVec2(c.x + ca * 6.0f, c.y + sa * 6.0f),
+                        ImVec2(c.x + ca * 8.3f, c.y + sa * 8.3f), ic, 1.5f);
+        }
+    } else {
+        // ☾ : filled disc with an offset disc carved out using the pill background
+        dl->AddCircleFilled(c, 6.6f, ic, 28);
+        dl->AddCircleFilled(ImVec2(c.x + 3.6f, c.y - 2.6f), 5.6f, col_u32(bg), 28);
+    }
 
     if (hovered && tooltip && tooltip[0]) {
         ImGui::SetTooltip("%s", tooltip);
@@ -279,8 +315,8 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
         ? &disks[selected_disk_idx] : nullptr;
 
     // Distinct, elevated top-bar background color (clearly separated from main panels below)
-    ImVec4 topbar_bg     = ImVec4(0.135f, 0.168f, 0.235f, 1.00f);
-    ImVec4 panel_border  = is_bench_unlocked ? ThemeColors::accent_red : ImVec4(0.24f, 0.31f, 0.42f, 1.00f);
+    ImVec4 topbar_bg     = ThemeColors::topbar_bg;
+    ImVec4 panel_border  = is_bench_unlocked ? ThemeColors::accent_red : ThemeColors::topbar_border;
     ImGui::PushStyleColor(ImGuiCol_ChildBg, topbar_bg);
     ImGui::PushStyleColor(ImGuiCol_Border,  panel_border);
     ImGui::BeginChild("##TopBar", ImVec2(0, 76.0f), true, ImGuiWindowFlags_NoScrollbar);
@@ -303,7 +339,7 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
     }
     ImGui::SameLine(0, 4);
     ImGui::SetCursorPosY(row1_y + std::max(0.0f, (sq_btn - ImGui::GetTextLineHeight()) * 0.5f + 1.0f));
-    ImGui::TextDisabled("v1.8.8");
+    ImGui::TextDisabled("v2.0");
 
     // Square Instagram button right next to version (full-bleed icon + lilac highlight that lights up on hover)
     const auto& icons = top_bar_icon_atlas();
@@ -324,7 +360,7 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
         if (ig_hov) {
             dl->AddRect(ImVec2(ig_p0.x - 1.5f, ig_p0.y - 1.5f),
                         ImVec2(ig_p1.x + 1.5f, ig_p1.y + 1.5f),
-                        IM_COL32(204, 148, 255, 115), 6.5f, 0, 2.5f);
+                        lt_bd(IM_COL32(204, 148, 255, 115)), 6.5f, 0, 2.5f);
         }
         if (icons.ready) {
             dl->AddImageRounded(ImGui::GetIO().Fonts->TexID,
@@ -334,7 +370,7 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
                                 ig_hov ? IM_COL32(255, 255, 255, 255) : IM_COL32(240, 240, 240, 255),
                                 4.2f);
         }
-        ImU32 ig_border = ig_hov ? IM_COL32(224, 178, 255, 255) : IM_COL32(182, 130, 232, 195);
+        ImU32 ig_border = ig_hov ? lt_bd(IM_COL32(224, 178, 255, 255)) : lt_bd(IM_COL32(182, 130, 232, 195));
         dl->AddRect(ig_p0, ig_p1, ig_border, 5.0f, 0, ig_hov ? 1.5f : 1.25f);
     }
 
@@ -348,7 +384,7 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
     // Size disk selector to comfortably fit the widest detected disk (pills + full name + small slack),
     // while capping gracefully for very long enterprise model names and never crowding the right-hand controls.
     const float left_btns_w    = sq_btn * 2.0f + 5.0f; // [Refresh] + [Settings]
-    const float right_pair_w   = sq_btn * 2.0f + 5.0f; // [Shield]  + [Padlock]
+    const float right_pair_w   = sq_btn * 3.0f + 10.0f; // [Theme] + [Shield] + [Padlock]
     const float avail_row1     = ImGui::GetContentRegionAvail().x;
     const float max_possible_w = std::max(140.0f, avail_row1 - left_btns_w - right_pair_w - 20.0f);
     const float arrow_reserve  = sq_btn + 3.0f;
@@ -366,13 +402,13 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
 
     ImGui::BeginDisabled(is_running);
     if (is_hd_selected) {
-        ImGui::PushStyleColor(ImGuiCol_FrameBg,        ImVec4(0.30f, 0.19f, 0.05f, 1.0f));
-        ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ImVec4(0.39f, 0.24f, 0.07f, 1.0f));
-        ImGui::PushStyleColor(ImGuiCol_FrameBgActive,  ImVec4(0.45f, 0.28f, 0.08f, 1.0f));
-        ImGui::PushStyleColor(ImGuiCol_Button,         ImVec4(0.42f, 0.25f, 0.06f, 1.0f));
-        ImGui::PushStyleColor(ImGuiCol_ButtonHovered,  ImVec4(0.54f, 0.33f, 0.09f, 1.0f));
-        ImGui::PushStyleColor(ImGuiCol_ButtonActive,   ImVec4(0.36f, 0.21f, 0.05f, 1.0f));
-        ImGui::PushStyleColor(ImGuiCol_Border,         ImVec4(0.95f, 0.64f, 0.14f, 0.95f));
+        ImGui::PushStyleColor(ImGuiCol_FrameBg,        lt_bg(ImVec4(0.30f, 0.19f, 0.05f, 1.0f)));
+        ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, lt_bg(ImVec4(0.39f, 0.24f, 0.07f, 1.0f)));
+        ImGui::PushStyleColor(ImGuiCol_FrameBgActive,  lt_bg(ImVec4(0.45f, 0.28f, 0.08f, 1.0f)));
+        ImGui::PushStyleColor(ImGuiCol_Button,         lt_bg(ImVec4(0.42f, 0.25f, 0.06f, 1.0f)));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered,  lt_bg(ImVec4(0.54f, 0.33f, 0.09f, 1.0f)));
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive,   lt_bg(ImVec4(0.36f, 0.21f, 0.05f, 1.0f)));
+        ImGui::PushStyleColor(ImGuiCol_Border,         lt_bd(ImVec4(0.95f, 0.64f, 0.14f, 0.95f)));
     }
     ImGui::SetNextItemWidth(disk_combo_w);
     ImGui::SetNextWindowSizeConstraints(ImVec2(disk_combo_w, 0.0f), ImVec2(std::max(disk_combo_w, 640.0f), 360.0f));
@@ -389,9 +425,9 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
             ImVec2 rp0 = ImGui::GetCursorScreenPos();
             float rw = ImGui::GetContentRegionAvail().x;
             if (!d.is_ssd_likely) {
-                ImGui::PushStyleColor(ImGuiCol_Header,        ImVec4(0.40f, 0.24f, 0.06f, 0.85f));
-                ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(0.48f, 0.29f, 0.08f, 0.95f));
-                ImGui::PushStyleColor(ImGuiCol_HeaderActive,  ImVec4(0.54f, 0.33f, 0.10f, 1.00f));
+                ImGui::PushStyleColor(ImGuiCol_Header,        lt_bg(ImVec4(0.40f, 0.24f, 0.06f, 0.85f)));
+                ImGui::PushStyleColor(ImGuiCol_HeaderHovered, lt_bg(ImVec4(0.48f, 0.29f, 0.08f, 0.95f)));
+                ImGui::PushStyleColor(ImGuiCol_HeaderActive,  lt_bg(ImVec4(0.54f, 0.33f, 0.10f, 1.00f)));
             }
             if (ImGui::Selectable(sid, sel, 0, ImVec2(0.0f, item_h))) {
                 if (i != selected_disk_idx) act.select_disk_idx = i;
@@ -419,7 +455,7 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
         draw_disk_entry_with_pills(bar_dl, combo_p0, combo_p1, *cur, small_font,
                                    combo_p1.x - arrow_reserve, is_hd_selected);
         if (is_hd_selected) {
-            bar_dl->AddRect(combo_p0, combo_p1, IM_COL32(242, 162, 34, 235),
+            bar_dl->AddRect(combo_p0, combo_p1, lt_bd(IM_COL32(242, 162, 34, 235)),
                             ImGui::GetStyle().FrameRounding, 0, 1.25f);
         }
     }
@@ -430,7 +466,7 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
         style_cols[ImGuiCol_Button],
         style_cols[ImGuiCol_ButtonHovered],
         style_cols[ImGuiCol_Border],
-        ThemeColors::text_primary,
+        is_light() ? ImVec4(0.200f, 0.255f, 0.333f, 1.0f) : ThemeColors::text_primary, // #334155 in Light Mode
         1.0f
     };
 
@@ -463,20 +499,32 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
     const bool is_protected = (cur && cur->is_permanently_protected());
     const bool safe_active  = !is_bench_unlocked;
 
+    // 0. Theme toggle pill (Light/Dark), immediately left of the Shield
+    {
+        const bool light_now = is_light();
+        if (render_theme_pill("##ThemeTogglePill", sq_btn, neutral_st, light_now,
+                              light_now ? "Modo Claro ativo\nClique para alternar para o Modo Escuro"
+                                        : "Modo Escuro ativo\nClique para alternar para o Modo Claro")) {
+            act.toggle_theme = true;
+        }
+        ImGui::SameLine(0, 5.0f);
+        ImGui::SetCursorPosY(row1_y);
+    }
+
     // 1. Shield pill (Modo Seguro — vivid green when active, vivid red when inactive / Bench Mode open)
     {
         SquarePillStyle shield_st = safe_active
             ? SquarePillStyle{
-                ImVec4(0.08f, 0.34f, 0.21f, 1.0f),
-                ImVec4(0.10f, 0.40f, 0.25f, 1.0f),
-                ImVec4(0.18f, 0.80f, 0.44f, 0.95f),
-                ImVec4(0.46f, 0.98f, 0.68f, 1.0f)
+                lt_bg(ImVec4(0.08f, 0.34f, 0.21f, 1.0f)),
+                lt_bg(ImVec4(0.10f, 0.40f, 0.25f, 1.0f)),
+                lt_bd(ImVec4(0.18f, 0.80f, 0.44f, 0.95f)),
+                lt_fg(ImVec4(0.46f, 0.98f, 0.68f, 1.0f))
               }
             : SquarePillStyle{
-                ImVec4(0.52f, 0.12f, 0.14f, 1.0f),
-                ImVec4(0.68f, 0.17f, 0.19f, 1.0f),
-                ImVec4(0.96f, 0.32f, 0.34f, 0.98f),
-                ImVec4(1.00f, 0.78f, 0.78f, 1.0f)
+                lt_bg(ImVec4(0.52f, 0.12f, 0.14f, 1.0f)),
+                lt_bg(ImVec4(0.68f, 0.17f, 0.19f, 1.0f)),
+                lt_bd(ImVec4(0.96f, 0.32f, 0.34f, 0.98f)),
+                lt_fg(ImVec4(1.00f, 0.78f, 0.78f, 1.0f))
               };
 
         const char* shield_tip = is_protected
@@ -511,28 +559,44 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
         if (is_bench_unlocked) {
             // 🔓 Liberado: vermelho vivo
             lock_st = SquarePillStyle{
-                ImVec4(0.58f, 0.13f, 0.14f, 1.0f),
-                ImVec4(0.72f, 0.18f, 0.19f, 1.0f),
-                ImVec4(0.96f, 0.34f, 0.34f, 0.95f),
-                ImVec4(1.00f, 1.00f, 1.00f, 1.0f)
+                lt_bg(ImVec4(0.58f, 0.13f, 0.14f, 1.0f)),
+                lt_bg(ImVec4(0.72f, 0.18f, 0.19f, 1.0f)),
+                lt_bd(ImVec4(0.96f, 0.34f, 0.34f, 0.95f)),
+                lt_fg(ImVec4(1.00f, 1.00f, 1.00f, 1.0f))
             };
         } else if (can_unlock) {
-            // 🔐 Disponível para ativação: âmbar vivo
-            lock_st = SquarePillStyle{
-                ImVec4(0.46f, 0.23f, 0.07f, 1.0f),
-                ImVec4(0.62f, 0.31f, 0.10f, 1.0f),
-                ImVec4(0.95f, 0.58f, 0.14f, 0.95f),
-                ImVec4(1.00f, 1.00f, 1.00f, 1.0f)
-            };
+            // 🔐 Disponível para ativação: âmbar vivo (Light Mode: #F8FAFC bg, #CBD5E1 border, #B45309 icon)
+            lock_st = is_light()
+                ? SquarePillStyle{
+                    ImVec4(0.973f, 0.980f, 0.988f, 1.0f), // #F8FAFC
+                    ImVec4(0.996f, 0.953f, 0.780f, 1.0f), // subtle amber hover
+                    ImVec4(0.796f, 0.835f, 0.882f, 1.0f), // #CBD5E1
+                    ImVec4(0.706f, 0.325f, 0.035f, 1.0f), // #B45309
+                    1.0f
+                }
+                : SquarePillStyle{
+                    ImVec4(0.46f, 0.23f, 0.07f, 1.0f),
+                    ImVec4(0.62f, 0.31f, 0.10f, 1.0f),
+                    ImVec4(0.95f, 0.58f, 0.14f, 0.95f),
+                    ImVec4(1.00f, 1.00f, 1.00f, 1.0f)
+                };
         } else {
-            // 🔒 Bloqueado: cinza neutro apagado
-            lock_st = SquarePillStyle{
-                ImVec4(0.15f, 0.18f, 0.24f, 1.0f),
-                ImVec4(0.15f, 0.18f, 0.24f, 1.0f),
-                ImVec4(0.32f, 0.38f, 0.48f, 0.85f),
-                ImVec4(0.92f, 0.92f, 0.92f, 1.0f),
-                1.0f
-            };
+            // 🔒 Bloqueado: cinza neutro apagado (Light Mode: #F8FAFC bg, #CBD5E1 border, #334155 icon)
+            lock_st = is_light()
+                ? SquarePillStyle{
+                    ImVec4(0.973f, 0.980f, 0.988f, 1.0f), // #F8FAFC
+                    ImVec4(0.973f, 0.980f, 0.988f, 1.0f), // #F8FAFC
+                    ImVec4(0.796f, 0.835f, 0.882f, 1.0f), // #CBD5E1
+                    ImVec4(0.200f, 0.255f, 0.333f, 1.0f), // #334155
+                    1.0f
+                }
+                : SquarePillStyle{
+                    ImVec4(0.15f, 0.18f, 0.24f, 1.0f),
+                    ImVec4(0.15f, 0.18f, 0.24f, 1.0f),
+                    ImVec4(0.32f, 0.38f, 0.48f, 0.85f),
+                    ImVec4(0.92f, 0.92f, 0.92f, 1.0f),
+                    1.0f
+                };
         }
 
         ImVec2 lock_uv0 = icons.uv_lock_closed_min; // 🔒 Bloqueado
@@ -629,7 +693,7 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
 
     ImGui::BeginDisabled(is_running);
     if (cur_mode_destructive) {
-        ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.92f, 0.30f, 0.32f, 0.90f));
+        ImGui::PushStyleColor(ImGuiCol_Border, lt_bd(ImVec4(0.92f, 0.30f, 0.32f, 0.90f)));
     }
     ImGui::SetNextItemWidth(mode_combo_w);
     ImGui::SetNextWindowSizeConstraints(ImVec2(std::max(mode_combo_w, 330.0f), 0.0f), ImVec2(480.0f, 300.0f));
@@ -694,14 +758,14 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
         float mx = mode_p0.x + 6.0f;
         if (cur_mode_destructive) {
             mx += draw_combo_pill(bar_dl, pfont, sm_sz, ImVec2(mx, pill_y), "Bancada",
-                                  ImVec4(0.46f, 0.11f, 0.13f, 1.0f),
-                                  ImVec4(0.94f, 0.30f, 0.32f, 0.95f),
-                                  ImVec4(1.00f, 0.80f, 0.80f, 1.0f), 4.5f, pill_h);
+                                  lt_bg(ImVec4(0.46f, 0.11f, 0.13f, 1.0f)),
+                                  lt_bd(ImVec4(0.94f, 0.30f, 0.32f, 0.95f)),
+                                  lt_fg(ImVec4(1.00f, 0.80f, 0.80f, 1.0f)), 4.5f, pill_h);
         } else {
             mx += draw_combo_pill(bar_dl, pfont, sm_sz, ImVec2(mx, pill_y), "Seguro",
-                                  ImVec4(0.08f, 0.28f, 0.18f, 1.0f),
-                                  ImVec4(0.18f, 0.74f, 0.40f, 0.92f),
-                                  ImVec4(0.56f, 0.96f, 0.72f, 1.0f), 4.5f, pill_h);
+                                  lt_bg(ImVec4(0.08f, 0.28f, 0.18f, 1.0f)),
+                                  lt_bd(ImVec4(0.18f, 0.74f, 0.40f, 0.92f)),
+                                  lt_fg(ImVec4(0.56f, 0.96f, 0.72f, 1.0f)), 4.5f, pill_h);
         }
         mx += 6.0f;
 
@@ -797,24 +861,24 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
     const bool destructive_play = (!is_running && is_destructive_mode(config.mode));
 
     const TransportPillPalette play_green_pal{
-        ImVec4(0.08f, 0.34f, 0.21f, 1.0f), ImVec4(0.18f, 0.80f, 0.44f, 1.0f), ImVec4(0.52f, 0.98f, 0.72f, 1.0f),
-        ImVec4(0.12f, 0.46f, 0.28f, 1.0f), ImVec4(0.30f, 0.92f, 0.56f, 1.0f), ImVec4(0.76f, 1.00f, 0.86f, 1.0f),
-        ImVec4(0.09f, 0.16f, 0.14f, 1.0f), ImVec4(0.17f, 0.32f, 0.25f, 0.9f), ImVec4(0.32f, 0.48f, 0.40f, 0.9f)
+        lt_bg(ImVec4(0.08f, 0.34f, 0.21f, 1.0f)), lt_bd(ImVec4(0.18f, 0.80f, 0.44f, 1.0f)), lt_fg(ImVec4(0.52f, 0.98f, 0.72f, 1.0f)),
+        lt_bg(ImVec4(0.12f, 0.46f, 0.28f, 1.0f)), lt_bd(ImVec4(0.30f, 0.92f, 0.56f, 1.0f)), lt_fg(ImVec4(0.76f, 1.00f, 0.86f, 1.0f)),
+        lt_bg(ImVec4(0.09f, 0.16f, 0.14f, 1.0f)), lt_bd(ImVec4(0.17f, 0.32f, 0.25f, 0.9f)), lt_fg(ImVec4(0.32f, 0.48f, 0.40f, 0.9f))
     };
     const TransportPillPalette play_red_pal{
-        ImVec4(0.52f, 0.12f, 0.14f, 1.0f), ImVec4(0.96f, 0.32f, 0.34f, 1.0f), ImVec4(1.00f, 0.78f, 0.78f, 1.0f),
-        ImVec4(0.68f, 0.17f, 0.19f, 1.0f), ImVec4(1.00f, 0.46f, 0.48f, 1.0f), ImVec4(1.00f, 0.90f, 0.90f, 1.0f),
-        ImVec4(0.19f, 0.11f, 0.13f, 1.0f), ImVec4(0.38f, 0.20f, 0.22f, 0.9f), ImVec4(0.50f, 0.32f, 0.34f, 0.9f)
+        lt_bg(ImVec4(0.52f, 0.12f, 0.14f, 1.0f)), lt_bd(ImVec4(0.96f, 0.32f, 0.34f, 1.0f)), lt_fg(ImVec4(1.00f, 0.78f, 0.78f, 1.0f)),
+        lt_bg(ImVec4(0.68f, 0.17f, 0.19f, 1.0f)), lt_bd(ImVec4(1.00f, 0.46f, 0.48f, 1.0f)), lt_fg(ImVec4(1.00f, 0.90f, 0.90f, 1.0f)),
+        lt_bg(ImVec4(0.19f, 0.11f, 0.13f, 1.0f)), lt_bd(ImVec4(0.38f, 0.20f, 0.22f, 0.9f)), lt_fg(ImVec4(0.50f, 0.32f, 0.34f, 0.9f))
     };
     const TransportPillPalette pause_amber_pal{
-        ImVec4(0.42f, 0.24f, 0.06f, 1.0f), ImVec4(0.95f, 0.62f, 0.12f, 1.0f), ImVec4(1.00f, 0.86f, 0.48f, 1.0f),
-        ImVec4(0.56f, 0.33f, 0.08f, 1.0f), ImVec4(1.00f, 0.76f, 0.24f, 1.0f), ImVec4(1.00f, 0.94f, 0.72f, 1.0f),
-        ImVec4(0.18f, 0.14f, 0.10f, 1.0f), ImVec4(0.36f, 0.27f, 0.16f, 0.9f), ImVec4(0.48f, 0.40f, 0.28f, 0.9f)
+        lt_bg(ImVec4(0.42f, 0.24f, 0.06f, 1.0f)), lt_bd(ImVec4(0.95f, 0.62f, 0.12f, 1.0f)), lt_fg(ImVec4(1.00f, 0.86f, 0.48f, 1.0f)),
+        lt_bg(ImVec4(0.56f, 0.33f, 0.08f, 1.0f)), lt_bd(ImVec4(1.00f, 0.76f, 0.24f, 1.0f)), lt_fg(ImVec4(1.00f, 0.94f, 0.72f, 1.0f)),
+        lt_bg(ImVec4(0.18f, 0.14f, 0.10f, 1.0f)), lt_bd(ImVec4(0.36f, 0.27f, 0.16f, 0.9f)), lt_fg(ImVec4(0.48f, 0.40f, 0.28f, 0.9f))
     };
     const TransportPillPalette stop_red_pal{
-        ImVec4(0.46f, 0.11f, 0.13f, 1.0f), ImVec4(0.94f, 0.28f, 0.30f, 1.0f), ImVec4(1.00f, 0.72f, 0.72f, 1.0f),
-        ImVec4(0.62f, 0.15f, 0.18f, 1.0f), ImVec4(1.00f, 0.44f, 0.45f, 1.0f), ImVec4(1.00f, 0.88f, 0.88f, 1.0f),
-        ImVec4(0.19f, 0.11f, 0.13f, 1.0f), ImVec4(0.38f, 0.20f, 0.22f, 0.9f), ImVec4(0.50f, 0.32f, 0.34f, 0.9f)
+        lt_bg(ImVec4(0.46f, 0.11f, 0.13f, 1.0f)), lt_bd(ImVec4(0.94f, 0.28f, 0.30f, 1.0f)), lt_fg(ImVec4(1.00f, 0.72f, 0.72f, 1.0f)),
+        lt_bg(ImVec4(0.62f, 0.15f, 0.18f, 1.0f)), lt_bd(ImVec4(1.00f, 0.44f, 0.45f, 1.0f)), lt_fg(ImVec4(1.00f, 0.88f, 0.88f, 1.0f)),
+        lt_bg(ImVec4(0.19f, 0.11f, 0.13f, 1.0f)), lt_bd(ImVec4(0.38f, 0.20f, 0.22f, 0.9f)), lt_fg(ImVec4(0.50f, 0.32f, 0.34f, 0.9f))
     };
 
     ImGui::SameLine(0, 10.0f);

@@ -16,6 +16,7 @@ struct TopBarActions {
     bool open_unlock_modal     = false;
     bool relock_safe_mode      = false;
     bool open_settings_modal   = false;
+    bool toggle_theme          = false; // Light <-> Dark Mode
 };
 
 TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,

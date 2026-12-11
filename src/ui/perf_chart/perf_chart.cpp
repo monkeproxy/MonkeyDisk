@@ -85,10 +85,10 @@ bool draw_toggle_pill(const char* label,
         bd = accent_border_on;
         fg = accent_text_on;
     } else {
-        bg = hovered ? ImVec4(0.16f, 0.20f, 0.27f, 1.0f) : ImVec4(0.11f, 0.14f, 0.19f, 1.0f);
-        bd = hovered ? ImVec4(accent_border_on.x, accent_border_on.y, accent_border_on.z, 0.55f)
-                     : ImVec4(0.24f, 0.30f, 0.39f, 0.80f);
-        fg = hovered ? ImVec4(0.76f, 0.81f, 0.88f, 1.0f) : ImVec4(0.50f, 0.57f, 0.66f, 1.0f);
+        bg = hovered ? lt_bg(ImVec4(0.16f, 0.20f, 0.27f, 1.0f)) : lt_bg(ImVec4(0.11f, 0.14f, 0.19f, 1.0f));
+        bd = hovered ? lt_bd(ImVec4(accent_border_on.x, accent_border_on.y, accent_border_on.z, 0.55f))
+                     : lt_bd(ImVec4(0.24f, 0.30f, 0.39f, 0.80f));
+        fg = hovered ? lt_fg(ImVec4(0.76f, 0.81f, 0.88f, 1.0f)) : lt_fg(ImVec4(0.50f, 0.57f, 0.66f, 1.0f));
     }
 
     ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -151,10 +151,11 @@ void draw_horizontal_tracker(ImDrawList* dl,
         }
     }
 
-    // Subtle dark backing for crisp contrast over the curve
+    // Subtle backing for crisp contrast over the curve (rgba(255,255,255,0.92) in Light Mode)
     dl->AddRectFilled(ImVec2(tx - 4.0f, ty - 1.0f),
                       ImVec2(tx + tsz.x + 4.0f, ty + tsz.y + 1.0f),
-                      IM_COL32(12, 16, 24, 185), 3.0f);
+                      lt_pick<ImU32>(IM_COL32(12, 16, 24, 185), IM_COL32(255, 255, 255, 235)), 3.0f);
+    if (is_light()) dl->AddRect(ImVec2(tx - 4.0f, ty - 1.0f), ImVec2(tx + tsz.x + 4.0f, ty + tsz.y + 1.0f), vec4_to_u32(color, 0.85f), 3.0f);
     dl->AddText(font ? font : ImGui::GetFont(), font_sz, ImVec2(tx, ty), vec4_to_u32(color, 0.98f), label);
     placed_boxes.push_back(ImVec4(tx - 4.0f, ty - 1.0f, tx + tsz.x + 4.0f, ty + tsz.y + 1.0f));
 
@@ -190,8 +191,8 @@ void render_perf_chart(const MetricsSnapshot& snap,
         const bool is_live = (st.view_mode == ChartViewMode::Live);
         const char* mode_lbl = is_live ? "Tempo Real" : (compact ? "Geral" : "Geral (0-100%)");
         const float mode_w   = compact ? 84.0f : 112.0f;
-        ImGui::PushStyleColor(ImGuiCol_Button, is_live ? ImVec4(0.14f, 0.44f, 0.66f, 1.0f) : ImVec4(0.16f, 0.36f, 0.46f, 1.0f));
-        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, is_live ? ImVec4(0.18f, 0.52f, 0.78f, 1.0f) : ImVec4(0.22f, 0.46f, 0.58f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_Button, is_live ? lt_bg(ImVec4(0.14f, 0.44f, 0.66f, 1.0f)) : lt_bg(ImVec4(0.16f, 0.36f, 0.46f, 1.0f)));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, is_live ? lt_bg(ImVec4(0.18f, 0.52f, 0.78f, 1.0f)) : lt_bg(ImVec4(0.22f, 0.46f, 0.58f, 1.0f)));
         if (ImGui::Button(mode_lbl, ImVec2(mode_w, 0.0f))) {
             st.view_mode = is_live ? ChartViewMode::General : ChartViewMode::Live;
         }
@@ -225,25 +226,25 @@ void render_perf_chart(const MetricsSnapshot& snap,
 
         ImGui::SameLine(0, compact ? 5.0f : 8.0f);
         draw_toggle_pill(compact ? "Lat." : "Latência", "##ToggleLatPill", st.show_latency,
-                         ImVec4(0.28f, 0.13f, 0.44f, 1.0f),
-                         ImVec4(0.72f, 0.42f, 1.00f, 0.95f),
-                         ImVec4(0.90f, 0.76f, 1.00f, 1.0f),
+                         lt_bg(ImVec4(0.28f, 0.13f, 0.44f, 1.0f)),
+                         lt_bd(ImVec4(0.72f, 0.42f, 1.00f, 0.95f)),
+                         lt_fg(ImVec4(0.90f, 0.76f, 1.00f, 1.0f)),
                          hdr_pad_x, hdr_pill_h,
                          "Linha roxa de pico de latência (ms) com escala no eixo direito.");
 
         ImGui::SameLine(0, compact ? 4.0f : 6.0f);
         draw_toggle_pill("Jitter", "##ToggleJitPill", st.show_jitter,
-                         ImVec4(0.42f, 0.12f, 0.14f, 1.0f),
-                         ImVec4(0.96f, 0.34f, 0.34f, 0.95f),
-                         ImVec4(1.00f, 0.72f, 0.72f, 1.0f),
+                         lt_bg(ImVec4(0.42f, 0.12f, 0.14f, 1.0f)),
+                         lt_bd(ImVec4(0.96f, 0.34f, 0.34f, 0.95f)),
+                         lt_fg(ImVec4(1.00f, 0.72f, 0.72f, 1.0f)),
                          hdr_pad_x, hdr_pill_h,
                          "Linha vermelha de oscilação/engasgo (ms) + barra transversal ao vivo.");
 
         ImGui::SameLine(0, compact ? 4.0f : 6.0f);
         draw_toggle_pill(compact ? "SO" : "Ruído SO", "##ToggleSOPill", st.show_os_noise,
-                         ImVec4(0.38f, 0.25f, 0.05f, 1.0f),
-                         ImVec4(0.96f, 0.66f, 0.10f, 0.95f),
-                         ImVec4(1.00f, 0.87f, 0.45f, 1.0f),
+                         lt_bg(ImVec4(0.38f, 0.25f, 0.05f, 1.0f)),
+                         lt_bd(ImVec4(0.96f, 0.66f, 0.10f, 0.95f)),
+                         lt_fg(ImVec4(1.00f, 0.87f, 0.45f, 1.0f)),
                          hdr_pad_x, hdr_pill_h,
                          "Faixa discreta âmbar na base indicando interferência do Windows.");
 
@@ -272,8 +273,8 @@ void render_perf_chart(const MetricsSnapshot& snap,
         const bool is_auto = (st.y2_cap_ms <= 0.0f);
         const char* lat_lbl = is_auto ? "Lat: Auto" : "Lat: 100ms";
         if (is_auto) {
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.32f, 0.20f, 0.48f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.42f, 0.26f, 0.62f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_Button, lt_bg(ImVec4(0.32f, 0.20f, 0.48f, 1.0f)));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, lt_bg(ImVec4(0.42f, 0.26f, 0.62f, 1.0f)));
         }
         if (ImGui::Button(lat_lbl, ImVec2(lat_btn_w, 0.0f))) {
             st.y2_cap_ms = is_auto ? 100.0f : 0.0f;
@@ -307,39 +308,39 @@ void render_perf_chart(const MetricsSnapshot& snap,
 
             // 1. Status pill (changes color dynamically by EngineState)
             const char* st_txt = "Pronto";
-            ImVec4 st_bg(0.16f, 0.20f, 0.27f, 1.0f);
-            ImVec4 st_bd(0.32f, 0.39f, 0.50f, 0.90f);
-            ImVec4 st_fg(0.75f, 0.81f, 0.89f, 1.0f);
+            ImVec4 st_bg = lt_bg(ImVec4(0.16f, 0.20f, 0.27f, 1.0f));
+            ImVec4 st_bd = lt_bd(ImVec4(0.32f, 0.39f, 0.50f, 0.90f));
+            ImVec4 st_fg = lt_fg(ImVec4(0.75f, 0.81f, 0.89f, 1.0f));
             switch (sum.state) {
                 case EngineState::Running:
                     st_txt = "Iniciado";
-                    st_bg = ImVec4(0.08f, 0.32f, 0.20f, 1.0f);
-                    st_bd = ImVec4(0.16f, 0.68f, 0.40f, 0.92f);
-                    st_fg = ImVec4(0.42f, 0.96f, 0.64f, 1.0f);
+                    st_bg = lt_bg(ImVec4(0.08f, 0.32f, 0.20f, 1.0f));
+                    st_bd = lt_bd(ImVec4(0.16f, 0.68f, 0.40f, 0.92f));
+                    st_fg = lt_fg(ImVec4(0.42f, 0.96f, 0.64f, 1.0f));
                     break;
                 case EngineState::Paused:
                     st_txt = "Pausado";
-                    st_bg = ImVec4(0.35f, 0.24f, 0.05f, 1.0f);
-                    st_bd = ImVec4(0.90f, 0.65f, 0.12f, 0.92f);
-                    st_fg = ImVec4(1.00f, 0.85f, 0.32f, 1.0f);
+                    st_bg = lt_bg(ImVec4(0.35f, 0.24f, 0.05f, 1.0f));
+                    st_bd = lt_bd(ImVec4(0.90f, 0.65f, 0.12f, 0.92f));
+                    st_fg = lt_fg(ImVec4(1.00f, 0.85f, 0.32f, 1.0f));
                     break;
                 case EngineState::Stopped:
                     st_txt = "Interrompido";
-                    st_bg = ImVec4(0.35f, 0.13f, 0.14f, 1.0f);
-                    st_bd = ImVec4(0.82f, 0.28f, 0.28f, 0.92f);
-                    st_fg = ImVec4(1.00f, 0.58f, 0.58f, 1.0f);
+                    st_bg = lt_bg(ImVec4(0.35f, 0.13f, 0.14f, 1.0f));
+                    st_bd = lt_bd(ImVec4(0.82f, 0.28f, 0.28f, 0.92f));
+                    st_fg = lt_fg(ImVec4(1.00f, 0.58f, 0.58f, 1.0f));
                     break;
                 case EngineState::Completed:
                     st_txt = "Concluído";
-                    st_bg = ImVec4(0.08f, 0.25f, 0.38f, 1.0f);
-                    st_bd = ImVec4(0.20f, 0.62f, 0.86f, 0.92f);
-                    st_fg = ImVec4(0.50f, 0.88f, 1.00f, 1.0f);
+                    st_bg = lt_bg(ImVec4(0.08f, 0.25f, 0.38f, 1.0f));
+                    st_bd = lt_bd(ImVec4(0.20f, 0.62f, 0.86f, 0.92f));
+                    st_fg = lt_fg(ImVec4(0.50f, 0.88f, 1.00f, 1.0f));
                     break;
                 case EngineState::Failed:
                     st_txt = "Erro";
-                    st_bg = ImVec4(0.46f, 0.09f, 0.11f, 1.0f);
-                    st_bd = ImVec4(0.95f, 0.28f, 0.28f, 0.95f);
-                    st_fg = ImVec4(1.00f, 0.62f, 0.62f, 1.0f);
+                    st_bg = lt_bg(ImVec4(0.46f, 0.09f, 0.11f, 1.0f));
+                    st_bd = lt_bd(ImVec4(0.95f, 0.28f, 0.28f, 0.95f));
+                    st_fg = lt_fg(ImVec4(1.00f, 0.62f, 0.62f, 1.0f));
                     break;
                 case EngineState::Idle:
                 default:
@@ -355,9 +356,9 @@ void render_perf_chart(const MetricsSnapshot& snap,
             char prog_buf[48];
             snprintf(prog_buf, sizeof(prog_buf), "%.1f%%%s%.1fs", sum.progress_pct, sep, sum.elapsed_sec);
             draw_info_pill(prog_buf,
-                           ImVec4(0.17f, 0.21f, 0.27f, 1.0f),
-                           ImVec4(0.34f, 0.41f, 0.50f, 0.90f),
-                           ImVec4(0.86f, 0.90f, 0.95f, 1.0f),
+                           lt_bg(ImVec4(0.17f, 0.21f, 0.27f, 1.0f)),
+                           lt_bd(ImVec4(0.34f, 0.41f, 0.50f, 0.90f)),
+                           lt_fg(ImVec4(0.86f, 0.90f, 0.95f, 1.0f)),
                            pad_x, pill_h,
                            "Progresso concluído | Tempo decorrido ativo");
 
@@ -368,9 +369,9 @@ void render_perf_chart(const MetricsSnapshot& snap,
                      format_speed(sum.avg_speed_mbps).c_str(),
                      sep,
                      format_speed(sum.peak_speed_mbps).c_str());
-            ImVec4 spd_bg = is_write_now ? ImVec4(0.28f, 0.19f, 0.04f, 1.0f) : ImVec4(0.07f, 0.24f, 0.14f, 1.0f);
-            ImVec4 spd_bd = is_write_now ? ImVec4(0.96f, 0.62f, 0.04f, 0.85f) : ImVec4(0.13f, 0.77f, 0.37f, 0.85f);
-            ImVec4 spd_fg = is_write_now ? ImVec4(0.99f, 0.78f, 0.28f, 1.0f) : ImVec4(0.26f, 0.92f, 0.52f, 1.0f);
+            ImVec4 spd_bg = is_write_now ? lt_bg(ImVec4(0.28f, 0.19f, 0.04f, 1.0f)) : lt_bg(ImVec4(0.07f, 0.24f, 0.14f, 1.0f));
+            ImVec4 spd_bd = is_write_now ? lt_bd(ImVec4(0.96f, 0.62f, 0.04f, 0.85f)) : lt_bd(ImVec4(0.13f, 0.77f, 0.37f, 0.85f));
+            ImVec4 spd_fg = is_write_now ? lt_fg(ImVec4(0.99f, 0.78f, 0.28f, 1.0f)) : lt_fg(ImVec4(0.26f, 0.92f, 0.52f, 1.0f));
             draw_info_pill(spd_buf, spd_bg, spd_bd, spd_fg, pad_x, pill_h,
                            "Velocidade média real | Velocidade de pico", true);
 
@@ -383,9 +384,9 @@ void render_perf_chart(const MetricsSnapshot& snap,
             else snprintf(max_lat_str, sizeof(max_lat_str), "%.2f ms", sum.max_lat_ms);
             snprintf(lat_buf, sizeof(lat_buf), "%s%s%s", med_lat_str, sep, max_lat_str);
             draw_info_pill(lat_buf,
-                           ImVec4(0.21f, 0.11f, 0.33f, 1.0f),
-                           ImVec4(0.66f, 0.33f, 0.97f, 0.85f),
-                           ImVec4(0.79f, 0.56f, 1.00f, 1.0f),
+                           lt_bg(ImVec4(0.21f, 0.11f, 0.33f, 1.0f)),
+                           lt_bd(ImVec4(0.66f, 0.33f, 0.97f, 0.85f)),
+                           lt_fg(ImVec4(0.79f, 0.56f, 1.00f, 1.0f)),
                            pad_x, pill_h,
                            "Latência mediana (piso normal) | Latência máxima (pior pico)", true);
         }
@@ -455,15 +456,25 @@ void render_perf_chart(const MetricsSnapshot& snap,
                 ImPlot::SetupAxisLimits(ImAxis_Y2, 0.0, y_ms_top, ImPlotCond_Always);
             }
 
+            if (is_light()) {
+                ImDrawList* pdl = ImPlot::GetPlotDrawList();
+                ImVec2 ppos = ImPlot::GetPlotPos();
+                ImVec2 psize = ImPlot::GetPlotSize();
+                float mid_y = std::floor(ppos.y + psize.y * 0.5f) + 0.5f;
+                ImPlot::PushPlotClipRect();
+                pdl->AddLine(ImVec2(ppos.x, mid_y), ImVec2(ppos.x + psize.x, mid_y), IM_COL32(148, 163, 184, 255), 1.0f); // #94A3B8
+                ImPlot::PopPlotClipRect();
+            }
+
             if (!trim_x.empty()) {
                 ImPlot::SetAxes(ImAxis_X1, ImAxis_Y1);
-                ImPlot::SetNextFillStyle(ImVec4(0.36f, 0.56f, 0.78f, 0.55f));
+                ImPlot::SetNextFillStyle(lt_pick(ImVec4(0.36f, 0.56f, 0.78f, 0.55f), ImVec4(0.20f, 0.34f, 0.58f, 0.60f)));
                 ImPlot::PlotBars("TRIM", trim_x.data(), trim_y.data(), static_cast<int>(trim_x.size()), 0.05);
             }
 
             if (st.show_os_noise && !noise_x.empty()) {
                 ImPlot::SetAxes(ImAxis_X1, ImAxis_Y1);
-                ImPlot::SetNextFillStyle(ImVec4(0.96f, 0.62f, 0.04f, 0.45f));
+                ImPlot::SetNextFillStyle(lt_pick(ImVec4(0.96f, 0.62f, 0.04f, 0.45f), ImVec4(0.80f, 0.42f, 0.00f, 0.55f)));
                 ImPlot::PlotBars("Ruído SO", noise_x.data(), noise_y.data(), static_cast<int>(noise_x.size()), 0.05);
             }
 
@@ -554,6 +565,16 @@ void render_perf_chart(const MetricsSnapshot& snap,
             ImPlot::SetupAxisLimits(ImAxis_Y1, 0.0, y_top, ImPlotCond_Always);
             ImPlot::SetupLegend(ImPlotLocation_NorthEast, ImPlotLegendFlags_Horizontal);
 
+            if (is_light()) {
+                ImDrawList* pdl = ImPlot::GetPlotDrawList();
+                ImVec2 ppos = ImPlot::GetPlotPos();
+                ImVec2 psize = ImPlot::GetPlotSize();
+                float mid_y = std::floor(ppos.y + psize.y * 0.5f) + 0.5f;
+                ImPlot::PushPlotClipRect();
+                pdl->AddLine(ImVec2(ppos.x, mid_y), ImVec2(ppos.x + psize.x, mid_y), IM_COL32(148, 163, 184, 255), 1.0f); // #94A3B8
+                ImPlot::PopPlotClipRect();
+            }
+
             for (int p = 0; p < 3; ++p) {
                 std::vector<double> gx, gy;
                 for (const auto& b : snap.pass_bins[p]) {
@@ -583,18 +604,18 @@ void render_perf_chart(const MetricsSnapshot& snap,
                 ImDrawList* pdl = ImPlot::GetPlotDrawList();
                 ImPlot::PushPlotClipRect();
                 if (r0 > 0.01) {
-                    pdl->AddRectFilled(ImPlot::PlotToPixels(0.0, y_top), ImPlot::PlotToPixels(r0, 0.0), IM_COL32(10, 13, 19, 170));
+                    pdl->AddRectFilled(ImPlot::PlotToPixels(0.0, y_top), ImPlot::PlotToPixels(r0, 0.0), lt_pick<ImU32>(IM_COL32(10, 13, 19, 170), IM_COL32(205, 210, 218, 185)));
                 }
                 if (r1 < 99.99) {
-                    pdl->AddRectFilled(ImPlot::PlotToPixels(r1, y_top), ImPlot::PlotToPixels(100.0, 0.0), IM_COL32(10, 13, 19, 170));
+                    pdl->AddRectFilled(ImPlot::PlotToPixels(r1, y_top), ImPlot::PlotToPixels(100.0, 0.0), lt_pick<ImU32>(IM_COL32(10, 13, 19, 170), IM_COL32(205, 210, 218, 185)));
                 }
-                pdl->AddRect(ImPlot::PlotToPixels(r0, y_top), ImPlot::PlotToPixels(r1, 0.0), IM_COL32(250, 204, 21, 230), 0.0f, 0, 1.4f);
+                pdl->AddRect(ImPlot::PlotToPixels(r0, y_top), ImPlot::PlotToPixels(r1, 0.0), lt_bd(IM_COL32(250, 204, 21, 230)), 0.0f, 0, 1.4f);
                 ImPlot::PopPlotClipRect();
             }
 
             if (is_running || sum.total_cmds > 0) {
                 double cur_x = disk_cursor_pct;
-                ImPlot::SetNextLineStyle(ImVec4(1.0f, 1.0f, 1.0f, 0.45f), 1.0f);
+                ImPlot::SetNextLineStyle(lt_pick(ImVec4(1.0f, 1.0f, 1.0f, 0.45f), ImVec4(0.06f, 0.08f, 0.12f, 0.65f)), 1.0f);
                 ImPlot::PlotInfLines("##Cursor", &cur_x, 1);
 
                 // Horizontal tracker line in General mode too!
@@ -641,8 +662,8 @@ void render_perf_chart(const MetricsSnapshot& snap,
                 ImVec2 pmax = ImPlot::PlotToPixels(s1, 0.0);
                 ImDrawList* dl = ImPlot::GetPlotDrawList();
                 ImPlot::PushPlotClipRect();
-                dl->AddRectFilled(pmin, pmax, IM_COL32(250, 204, 21, 55));
-                dl->AddRect(pmin, pmax, IM_COL32(250, 204, 21, 220), 0.0f, 0, 1.2f);
+                dl->AddRectFilled(pmin, pmax, lt_bg(IM_COL32(250, 204, 21, 55)));
+                dl->AddRect(pmin, pmax, lt_bd(IM_COL32(250, 204, 21, 220)), 0.0f, 0, 1.2f);
                 ImPlot::PopPlotClipRect();
             }
 
