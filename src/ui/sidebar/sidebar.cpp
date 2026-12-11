@@ -101,14 +101,7 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                               bool is_scanning_active) {
     SidebarActions act;
 
-    if (is_light()) {
-        ImGui::PushStyleColor(ImGuiCol_ChildBg, ThemeColors::bg_main);
-        ImGui::PushStyleColor(ImGuiCol_Border,  ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
-    }
-    ImGui::BeginChild("##Sidebar", ImVec2(width, 0), !is_light());
-    if (is_light()) {
-        ImGui::PopStyleColor(2);
-    }
+    ImGui::BeginChild("##Sidebar", ImVec2(width, 0), true);
 
     if (!disk) {
         ImGui::TextDisabled("Nenhum SSD selecionado.");
