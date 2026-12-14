@@ -8,8 +8,8 @@
 
 [![Versão](https://img.shields.io/github/v/release/monkeproxy/MonkeyDisk?label=vers%C3%A3o&color=0369A1&style=flat-square)](https://github.com/monkeproxy/MonkeyDisk/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/monkeproxy/MonkeyDisk/total?label=downloads&color=15803D&style=flat-square)](https://github.com/monkeproxy/MonkeyDisk/releases)
-[![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20%7C%20WinPE%20x64-0F172A?style=flat-square)](#download-e-como-usar)
-[![Linguagem](https://img.shields.io/badge/C%2B%2B-20%20%7C%20DirectX%2011-B45309?style=flat-square)](#para-desenvolvedores)
+[![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20%7C%20WinPE%20x64-0F172A?style=flat-square)](#download)
+[![Linguagem](https://img.shields.io/badge/C%2B%2B-20%20%7C%20DirectX%2011-B45309?style=flat-square)](#desenvolvedores)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-475569?style=flat-square)](LICENSE)
 
 <br />
@@ -18,12 +18,13 @@
 
 <br />
 
-[Download](#-download-e-como-usar) • [Interface](#-interface-modo-escuro--modo-claro) • [Principais Funções](#-principais-funções) • [Modos de Teste](#-modos-de-teste) • [Guia Completo](docs/GUIA_DE_USO.md) • [Compilar](#-para-desenvolvedores)
+[Download](#download) • [Interface](#interface) • [Principais Funções](#funcoes) • [Modos de Teste](#modos) • [Guia Completo](docs/GUIA_DE_USO.md) • [Compilar](#desenvolvedores)
 
 </div>
 
 ---
 
+<a id="interface"></a>
 ## 🖥️ Interface (Modo Escuro & Modo Claro)
 
 Alterne entre **Modo Escuro** e **Modo Claro** em tempo real pelo botão **`☼` / `☾`** na barra superior — projetado para manter leitura nítida até em telas escuras, reflexivas ou em ângulos desfavoráveis na bancada, sem alterar as cores funcionais de diagnóstico.
@@ -62,6 +63,7 @@ O **MonkeyDisk** foi desenvolvido do zero em **C++20 + Dear ImGui + ImPlot + Dir
 
 ---
 
+<a id="funcoes"></a>
 ## 🚀 Principais Funções
 
 - **📊 Gráfico de Performance Unificado (`Tempo Real` ↔ `Geral`):**
@@ -87,6 +89,7 @@ O **MonkeyDisk** foi desenvolvido do zero em **C++20 + Dear ImGui + ImPlot + Dir
 
 ---
 
+<a id="modos"></a>
 ## 🧪 Modos de Teste
 
 | Modo de Teste | Categoria | Destrutivo? | Quando usar |
@@ -103,6 +106,7 @@ O **MonkeyDisk** foi desenvolvido do zero em **C++20 + Dear ImGui + ImPlot + Dir
 
 ---
 
+<a id="download"></a>
 ## ⬇️ Download e Como Usar
 
 1. Acesse a [**página da versão mais recente (Releases)**](https://github.com/monkeproxy/MonkeyDisk/releases/latest) e baixe o arquivo **`MonkeyDisk_v2.0.0.zip`**.
@@ -119,6 +123,7 @@ O **MonkeyDisk** foi desenvolvido do zero em **C++20 + Dear ImGui + ImPlot + Dir
 
 ---
 
+<a id="desenvolvedores"></a>
 ## 🛠️ Para Desenvolvedores
 
 O repositório já inclui as dependências essenciais em `third_party/` (**Dear ImGui** e **ImPlot**, com suas licenças MIT originais) — basta clonar e compilar.
