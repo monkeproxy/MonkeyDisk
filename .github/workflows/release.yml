@@ -1,0 +1,57 @@
+name: Build and Attach Release Package
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-x64:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+
+      - name: Install MinGW-w64 & build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 cmake ninja-build zip rsync
+
+      - name: Configure and build MonkeyDisk.exe (unstripped, portable Win10/11 & WinPE x64)
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_SYSTEM_NAME=Windows \
+            -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc \
+            -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++ \
+            -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres
+          cmake --build build -j
+
+      - name: Verify native Windows DLL portability
+        run: |
+          DLLS=$(x86_64-w64-mingw32-objdump -p build/MonkeyDisk.exe | awk '/DLL Name:/ {print $3}' | sort)
+          echo "$DLLS"
+          EXPECTED=$(printf "ADVAPI32.dll\nD3DCOMPILER_47.dll\nGDI32.dll\nKERNEL32.dll\nSHELL32.dll\nUSER32.dll\nd3d11.dll\ndwmapi.dll\nmsvcrt.dll")
+          if [ "$DLLS" != "$EXPECTED" ]; then
+            echo "Unexpected DLL dependency list!"
+            exit 1
+          fi
+
+      - name: Package MonkeyDisk_${{ github.ref_name }}.zip
+        run: |
+          TAG="${{ github.ref_name }}"
+          PKG="MonkeyDisk_${TAG}"
+          mkdir -p "stage/${PKG}/source" "stage/${PKG}/docs"
+          cp build/MonkeyDisk.exe README.md LICENSE "stage/${PKG}/"
+          cp docs/GUIA_DE_USO.md "stage/${PKG}/docs/"
+          rsync -a --exclude='build' --exclude='stage' --exclude='dist' --exclude='.git*' --exclude='*.zip' ./ "stage/${PKG}/source/"
+          (cd stage && zip -qr "../${PKG}.zip" "${PKG}")
+          ls -lh "${PKG}.zip"
+
+      - name: Upload zip package to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ github.ref_name }}"
+          gh release upload "${TAG}" "MonkeyDisk_${TAG}.zip" --clobber
