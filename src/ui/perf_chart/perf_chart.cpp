@@ -233,14 +233,6 @@ void render_perf_chart(const MetricsSnapshot& snap,
                          "Linha roxa de pico de latência (ms) com escala no eixo direito.");
 
         ImGui::SameLine(0, compact ? 4.0f : 6.0f);
-        draw_toggle_pill("Jitter", "##ToggleJitPill", st.show_jitter,
-                         lt_bg(ImVec4(0.42f, 0.12f, 0.14f, 1.0f)),
-                         lt_bd(ImVec4(0.96f, 0.34f, 0.34f, 0.95f)),
-                         lt_fg(ImVec4(1.00f, 0.72f, 0.72f, 1.0f)),
-                         hdr_pad_x, hdr_pill_h,
-                         "Linha vermelha de oscilação/engasgo (ms) + barra transversal ao vivo.");
-
-        ImGui::SameLine(0, compact ? 4.0f : 6.0f);
         draw_toggle_pill(compact ? "SO" : "Ruído SO", "##ToggleSOPill", st.show_os_noise,
                          lt_bg(ImVec4(0.38f, 0.25f, 0.05f, 1.0f)),
                          lt_bd(ImVec4(0.96f, 0.66f, 0.10f, 0.95f)),
@@ -292,10 +284,10 @@ void render_perf_chart(const MetricsSnapshot& snap,
     ImGui::Separator();
 
     // =========================================================================
-    // MODE 1: UNIFIED LIVE (Win11 trackers for Speed & Jitter; 10-div oscilloscope timebase!)
+    // MODE 1: UNIFIED LIVE (Win11 tracker for Speed; 10-div oscilloscope timebase!)
     // =========================================================================
     if (st.view_mode == ChartViewMode::Live) {
-        const bool show_y2      = st.show_latency || st.show_jitter;
+        const bool show_y2      = st.show_latency;
         const bool use_gb       = (sum.peak_speed_mbps >= 1000.0 || sum.current_speed_mbps >= 1000.0);
         const bool is_write_now = (!snap.time_slices.empty() && snap.time_slices.back().is_write);
         const ImVec4 speed_col  = is_write_now ? ThemeColors::accent_amber : ThemeColors::accent_green;
@@ -393,13 +385,12 @@ void render_perf_chart(const MetricsSnapshot& snap,
 
         float rem_plot_h = std::max(85.0f, ImGui::GetContentRegionAvail().y);
 
-        std::vector<double> xs, ys_speed, ys_lat, ys_jit;
+        std::vector<double> xs, ys_speed, ys_lat;
         std::vector<double> noise_x, noise_y;
         std::vector<double> trim_x, trim_y;
         xs.reserve(snap.time_slices.size());
         ys_speed.reserve(snap.time_slices.size());
         if (st.show_latency) ys_lat.reserve(snap.time_slices.size());
-        if (st.show_jitter)  ys_jit.reserve(snap.time_slices.size());
 
         double t_max = snap.time_slices.empty() ? 0.0 : snap.time_slices.back().elapsed_sec;
         double x_max = std::max<double>(window_sec, t_max);
@@ -413,13 +404,11 @@ void render_perf_chart(const MetricsSnapshot& snap,
             xs.push_back(pt.elapsed_sec);
             ys_speed.push_back(v);
             if (st.show_latency) ys_lat.push_back(pt.max_latency_ms);
-            if (st.show_jitter)  ys_jit.push_back(pt.jitter_ms);
 
             // Auto-scale vertical axes strictly against the currently visible window [x_min, x_max]!
             if (pt.elapsed_sec >= x_min - 0.1) {
                 if (v > y_spd_max) y_spd_max = v;
                 if (st.show_latency && pt.max_latency_ms > y_ms_max) y_ms_max = pt.max_latency_ms;
-                if (st.show_jitter  && pt.jitter_ms      > y_ms_max) y_ms_max = pt.jitter_ms;
             }
         }
 
@@ -493,14 +482,7 @@ void render_perf_chart(const MetricsSnapshot& snap,
                     ImPlot::PlotLine("Latência", xs.data(), ys_lat.data(), static_cast<int>(xs.size()));
                 }
 
-                // Optional Jitter line (thin red 1.1px)
-                if (st.show_jitter && !ys_jit.empty()) {
-                    ImPlot::SetAxes(ImAxis_X1, ImAxis_Y2);
-                    ImPlot::SetNextLineStyle(ThemeColors::accent_red, 1.10f);
-                    ImPlot::PlotLine("Jitter", xs.data(), ys_jit.data(), static_cast<int>(xs.size()));
-                }
-
-                // --- Dynamic Horizontal Tracker Bars (Speed & Jitter only; Latency bar removed) ---
+                // --- Dynamic Horizontal Tracker Bar (Speed) ---
                 ImDrawList* pdl = ImPlot::GetPlotDrawList();
                 ImVec2 ppos = ImPlot::GetPlotPos();
                 ImVec2 psize = ImPlot::GetPlotSize();
@@ -518,17 +500,6 @@ void render_perf_chart(const MetricsSnapshot& snap,
                              format_speed(snap.time_slices.back().speed_mbps).c_str());
                     draw_horizontal_tracker(pdl, ppos, psize, px.y, speed_col, 1.10f,
                                             lbl, fonts.med_bold ? fonts.med_bold : fonts.regular,
-                                            0.0f, placed_boxes);
-                }
-
-                // 2. Jitter horizontal bar (only when Jitter is enabled!)
-                if (st.show_jitter && !ys_jit.empty()) {
-                    double cur_j = ys_jit.back();
-                    ImVec2 px = ImPlot::PlotToPixels(x_max, cur_j, ImAxis_X1, ImAxis_Y2);
-                    char lbl[48];
-                    snprintf(lbl, sizeof(lbl), "Jitter: %.2f ms", cur_j);
-                    draw_horizontal_tracker(pdl, ppos, psize, px.y, ThemeColors::accent_red, 0.85f,
-                                            lbl, fonts.small_thin ? fonts.small_thin : fonts.regular,
                                             0.0f, placed_boxes);
                 }
 

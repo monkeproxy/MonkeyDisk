@@ -15,7 +15,6 @@ struct TimeSlicePoint {
     double speed_mbps     = 0.0;
     double max_latency_ms = 0.0;
     double avg_latency_ms = 0.0;
-    double jitter_ms      = 0.0;
     double progress_pct   = 0.0;
     uint64_t lba          = 0;
     bool os_noise         = false;
@@ -75,7 +74,6 @@ struct MetricsSummary {
     double current_lat_ms     = 0.0;
     double median_lat_ms      = 0.0;
     double max_lat_ms         = 0.0;
-    double live_jitter_ms     = 0.0;
 
     uint64_t total_cmds       = 0;
     uint64_t zeroed_cmds      = 0;
@@ -201,8 +199,6 @@ private:
     uint32_t slice_zeroed_cmds_ = 0;
     double slice_sum_lat_     = 0.0;
     double slice_max_lat_     = 0.0;
-    double slice_jitter_sum_  = 0.0;
-    double prev_cmd_lat_ms_   = -1.0;
     bool slice_os_noise_      = false;
     bool slice_is_write_      = false;
     double slice_last_prog_   = 0.0;

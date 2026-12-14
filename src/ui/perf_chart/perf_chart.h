@@ -25,8 +25,7 @@ struct PerfChartState {
     int timebase_idx        = 0;       // 5 steps (10 horizontal divs): 1.5s, 2s, 3s, 4.5s, 6s per div (15s..60s total)
 
     // Optional oscilloscope overlay layers in Live mode
-    bool show_latency       = false; // Purple peak latency line (ms)
-    bool show_jitter        = false; // Red live jitter line (ms)
+    bool show_latency       = true;  // Purple peak latency line (ms)
     bool show_os_noise      = true;  // Subtle amber bottom ribbon
     float y2_cap_ms         = 100.0f;  // Fixed 100ms default; 0 = Auto zoom
 

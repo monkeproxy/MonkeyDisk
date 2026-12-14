@@ -265,8 +265,6 @@ void MetricsStore::reset(uint64_t disk_total_lbas,
     slice_zeroed_cmds_ = 0;
     slice_sum_lat_    = 0.0;
     slice_max_lat_    = 0.0;
-    slice_jitter_sum_ = 0.0;
-    prev_cmd_lat_ms_  = -1.0;
     slice_os_noise_   = false;
     slice_is_write_   = false;
     slice_last_prog_  = 0.0;
@@ -443,10 +441,6 @@ void MetricsStore::record_command(uint64_t lba,
     if (is_zeroed) slice_zeroed_cmds_++;
     slice_sum_lat_ += latency_ms;
     if (latency_ms > slice_max_lat_) slice_max_lat_ = latency_ms;
-    if (prev_cmd_lat_ms_ >= 0.0) {
-        slice_jitter_sum_ += std::abs(latency_ms - prev_cmd_lat_ms_);
-    }
-    prev_cmd_lat_ms_ = latency_ms;
     slice_os_noise_ = slice_os_noise_ || os_noise_flag;
     slice_is_write_ = is_write;
     slice_last_prog_ = summary_.progress_pct;
@@ -459,7 +453,6 @@ void MetricsStore::record_command(uint64_t lba,
         pt.speed_mbps     = (static_cast<double>(slice_bytes_) / (1024.0 * 1024.0)) / dt;
         pt.max_latency_ms = slice_max_lat_;
         pt.avg_latency_ms = slice_sum_lat_ / static_cast<double>(slice_cmds_);
-        pt.jitter_ms      = slice_jitter_sum_ / static_cast<double>(slice_cmds_);
         pt.progress_pct   = slice_last_prog_;
         pt.lba            = slice_last_lba_;
         pt.os_noise       = slice_os_noise_;
@@ -467,7 +460,6 @@ void MetricsStore::record_command(uint64_t lba,
         pt.is_mostly_trim = (!slice_is_write_ && (slice_zeroed_cmds_ * 2 >= slice_cmds_));
 
         summary_.current_speed_mbps = pt.speed_mbps;
-        summary_.live_jitter_ms     = pt.jitter_ms;
         if (pt.speed_mbps > summary_.peak_speed_mbps) {
             summary_.peak_speed_mbps = pt.speed_mbps;
         }
@@ -528,7 +520,6 @@ void MetricsStore::record_command(uint64_t lba,
         slice_zeroed_cmds_ = 0;
         slice_sum_lat_     = 0.0;
         slice_max_lat_     = 0.0;
-        slice_jitter_sum_  = 0.0;
         slice_os_noise_    = false;
     }
 }
@@ -542,7 +533,6 @@ void MetricsStore::flush_slice(double elapsed_sec) {
     pt.speed_mbps     = (static_cast<double>(slice_bytes_) / (1024.0 * 1024.0)) / dt;
     pt.max_latency_ms = slice_max_lat_;
     pt.avg_latency_ms = slice_sum_lat_ / static_cast<double>(slice_cmds_);
-    pt.jitter_ms      = slice_jitter_sum_ / static_cast<double>(slice_cmds_);
     pt.progress_pct   = slice_last_prog_;
     pt.lba            = slice_last_lba_;
     pt.os_noise       = slice_os_noise_;
@@ -571,7 +561,7 @@ void MetricsStore::flush_slice(double elapsed_sec) {
 
     if (slices_.size() >= kMaxTimeSlices) slices_.pop_front();
     slices_.push_back(pt);
-    slice_cmds_ = 0;
+    slice_cmds_  = 0;
     slice_bytes_ = 0;
 }
 

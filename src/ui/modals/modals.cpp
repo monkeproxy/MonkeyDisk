@@ -467,7 +467,7 @@ ModalActions render_modals(ModalsState& st,
                         items.push_back({
                             SmartSeverity::Ok, tel.is_nvme_native ? "NVMe" : "SATA",
                             "Nenhum erro crítico ou alerta registrado no S.M.A.R.T.",
-                            "Todos os contadores críticos de mídia, comunicação e integridade estão limpos. Combine sempre com a análise dos gráficos de latência e jitter."
+                            "Todos os contadores críticos de mídia, comunicação e integridade estão limpos. Combine sempre com a análise dos gráficos de velocidade e latência."
                         });
                     }
                 }

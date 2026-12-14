@@ -642,7 +642,7 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
         switch (m) {
             case TestMode::SequentialRead:
                 return "Leitura Sequencial com Filtro TRIM (padrão · 100% Somente Leitura)\n"
-                       "Varre o SSD do início ao fim detectando blocos lentos, jitter e quedas de velocidade.\n"
+                       "Varre o SSD do início ao fim detectando blocos lentos, picos de latência e quedas de velocidade.\n"
                        "Filtra blocos zerados/TRIM para não mascarar a análise real.\n"
                        "Recomendado: Bloco 128 KB (padrão) · QD 1.";
             case TestMode::RandomReadFTL:
@@ -803,7 +803,7 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
                 case 128:
                     return "128 KB (padrão) — Equilíbrio ideal para diagnóstico geral (SATA e NVMe)\n"
                            "Melhor relação entre velocidade de varredura e precisão para\n"
-                           "detectar quedas de latência, jitter e blocos lentos.";
+                           "detectar picos de latência e blocos lentos.";
                 case 256:
                     return "256 KB — Varredura rápida em SSDs NVMe\n"
                            "Acelera a leitura completa em SSDs de maior capacidade\n"

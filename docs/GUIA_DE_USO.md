@@ -10,7 +10,7 @@ A tela do MonkeyDisk é dividida em **4 áreas principais**:
 
 1. **Barra Superior:** seleção do disco, modo de teste, tamanho de bloco, fila (`QD`), botões de controle (`Play` / `Pause` / `Stop`), alternador de tema (**Claro ☼ / Escuro ☾**), **Configurações** e travas de segurança (**Escudo** e **Cadeado**).
 2. **Painel Lateral Esquerdo:** telemetria ao vivo (**Temperatura**, **Saúde**, **Spare**, **Uso**, **Ligado**, **Gravado/Lido**), alertas **S.M.A.R.T.** e **Informações do disco** (expansível).
-3. **Gráfico de Performance (superior direito):** acompanha velocidade, latência, jitter, ruído do SO e áreas TRIM em tempo real ou no disco inteiro (`0% → 100%`).
+3. **Gráfico de Performance (superior direito):** acompanha velocidade, latência, ruído do SO e áreas TRIM em tempo real ou no disco inteiro (`0% → 100%`).
 4. **Timing Map + Minimapa (inferior direito):** mapa visual de alta densidade (`80 × 22` = `1.760` blocos) classificados por tempo de resposta, com minimapa global e seleção interativa para reteste localizado.
 
 ---
@@ -73,7 +73,6 @@ No cabeçalho do painel **PERFORMANCE**, você pode alternar com 1 clique entre:
   - **`Lat: 100ms` / `Auto`:** fixa o eixo de latência em `100 ms` ou ajusta automaticamente ao pico atual.
   - **Camadas clicáveis:**
     - **`Lat.` (roxo):** sobrepõe a curva de latência máxima por fatia.
-    - **`Jitter` (vermelho):** mostra a variação/instabilidade da latência.
     - **`SO` (âmbar):** sinaliza momentos de interferência externa do sistema operacional (evita falsos positivos no SSD).
   - **Faixas `TRIM`:** barras discretas na base indicando trechos de leitura sobre blocos zerados/TRIM.
 - **`Geral (0-100%)`:** mostra a curva consolidada ao longo de toda a capacidade do SSD (`0%` ao `100%`), sobrepondo até 3 passadas de reteste.
