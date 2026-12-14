@@ -61,7 +61,7 @@ target_compile_definitions(MonkeyDisk PRIVATE
 )
 
 if(MINGW)
-    # 100% standalone portable EXE for Windows 10/11 and Sergei Strelec Win10PE x64
+    # 100% standalone portable EXE for Windows 10/11 and WinPE x64
     target_compile_options(MonkeyDisk PRIVATE -O2 -Wall -Wextra -Wno-unused-parameter)
     target_link_options(MonkeyDisk PRIVATE
         -static

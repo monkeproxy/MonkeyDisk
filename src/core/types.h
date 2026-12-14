@@ -91,7 +91,7 @@ struct DiskInfo {
     // Hard safety flags (permanent locks)
     bool is_os_disk        = false; // Houses running Windows (C:\Windows)
     bool is_winpe_ramdisk  = false; // Houses X: WinPE RAMDisk
-    bool is_self_boot_disk = false; // Houses MonkeyDisk.exe (protects Sergei Strelec USB!)
+    bool is_self_boot_disk = false; // Houses MonkeyDisk.exe (protects portable USB boot stick!)
 
     bool is_permanently_protected() const {
         return is_os_disk || is_winpe_ramdisk || is_self_boot_disk;

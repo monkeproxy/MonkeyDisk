@@ -14,7 +14,7 @@ public:
     // Returns true if the current process is running with Administrator privileges.
     static bool is_running_as_admin();
 
-    // Returns true if running inside Windows PE (e.g., Sergei Strelec Win10PE).
+    // Returns true if running inside a Windows PE (WinPE) environment.
     static bool is_winpe_environment();
 };
 

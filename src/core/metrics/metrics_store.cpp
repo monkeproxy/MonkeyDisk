@@ -382,7 +382,7 @@ void MetricsStore::record_command(uint64_t lba,
     if (cell_idx >= cells_.size()) cell_idx = cells_.size() - 1;
     accumulate_cell(cells_[cell_idx], latency_ms, cmd_speed_mbps, is_zeroed, is_error, is_integrity_error);
 
-    // 2. Update Real-Time Sliding Stream Timing Map (DiskAnalyzer-style half-screen auto-slide!)
+    // 2. Update Real-Time Sliding Stream Timing Map (half-screen auto-slide)
     if (linear_stream_) {
         if (pass_index != stream_last_pass_) {
             // New full pass (e.g. FullBenchCycle Phase 2 integrity read): restart stream from range start

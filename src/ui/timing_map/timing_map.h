@@ -7,7 +7,7 @@
 namespace md::ui {
 
 struct TimingMapState {
-    ChartViewMode view_mode = ChartViewMode::Live; // Live (DiskAnalyzer sliding stream) <-> General (0-100%)
+    ChartViewMode view_mode = ChartViewMode::Live; // Live (sliding stream) <-> General (0-100%)
     int drag_start_cell     = -1;
     bool dragging           = false;
     bool dragging_minimap   = false;

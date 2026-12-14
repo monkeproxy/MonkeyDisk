@@ -136,7 +136,7 @@ RetestRequest render_timing_map(const MetricsSnapshot& snap,
         if (fonts.med_bold) ImGui::PopFont();
     }
 
-    // Single unified toggle button: Tempo Real (DiskAnalyzer-style sliding flow) <-> Geral (0-100%)
+    // Single unified toggle button: Tempo Real (sliding flow) <-> Geral (0-100%)
     ImGui::SameLine(0, compact ? 5.0f : 8.0f);
     {
         ImFont* btn_font = (compact && fonts.small_thin) ? fonts.small_thin : fonts.regular;

@@ -232,7 +232,7 @@ void IoEngine::worker_entry(DiskInfo disk, TestConfig config) {
 
     const bool is_partial_retest = (config.mode == TestMode::RangeRetest);
     const bool is_linear = (config.mode != TestMode::RandomReadFTL && config.mode != TestMode::SafeMixedTempFile);
-    // Match PC-3000 DiskAnalyzer 1:1 block granularity (128 KB default / selected block size, min 128 KB)
+    // 1:1 block granularity for real-time stream (128 KB default / selected block size, min 128 KB)
     const uint64_t stream_bytes = std::max<uint64_t>(128ULL * 1024, static_cast<uint64_t>(config.block_size_kb) * 1024ULL);
 
     metrics_.reset(disk.total_lbas, start_lba, end_lba, disk.sector_size, 1, is_partial_retest, stream_bytes, is_linear);

@@ -442,7 +442,7 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
         }
         ImGui::EndCombo();
     } else if (is_hd_selected && ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("Disco mecânico (HD) selecionado.\nO MonkeyDisk é otimizado para SSDs SATA/NVMe; para HDs mecânicos recomenda-se o Disk Analyzer tradicional.");
+        ImGui::SetTooltip("Disco mecânico (HD) selecionado.\nO MonkeyDisk é otimizado para SSDs SATA/NVMe; para HDs mecânicos recomenda-se ferramentas dedicadas a discos mecânicos.");
     }
     if (is_hd_selected) {
         ImGui::PopStyleColor(7);
