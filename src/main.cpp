@@ -101,7 +101,7 @@ bool CreateDeviceD3D(HWND hWnd) {
     if (SUCCEEDED(res)) {
         g_renderer_name = "DX11 HW";
     } else {
-        // 2. Automatic WARP software fallback (critical for Sergei Strelec Win10PE x64 without GPU driver!)
+        // 2. Automatic WARP software fallback (critical for WinPE x64 environments without GPU driver!)
         res = D3D11CreateDeviceAndSwapChain(
             nullptr, D3D_DRIVER_TYPE_WARP, nullptr, createDeviceFlags,
             featureLevelArray, 2, D3D11_SDK_VERSION,

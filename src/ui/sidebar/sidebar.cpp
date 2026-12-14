@@ -1086,7 +1086,7 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                               lt_bg(ImVec4(0.44f, 0.25f, 0.06f, 1.0f)),
                               lt_bd(ImVec4(0.95f, 0.64f, 0.14f, 0.95f)),
                               lt_fg(ImVec4(1.00f, 0.88f, 0.54f, 1.0f)),
-                              "Tipo de mídia: HD mecânico (disco rígido magnético).\nAtenção: o MonkeyDisk é otimizado para SSDs SATA/NVMe; para HDs mecânicos recomenda-se o Disk Analyzer tradicional.");
+                              "Tipo de mídia: HD mecânico (disco rígido magnético).\nAtenção: o MonkeyDisk é otimizado para SSDs SATA/NVMe; para HDs mecânicos recomenda-se ferramentas dedicadas a discos mecânicos.");
             }
 
             // 1. Partition style pill (GPT / MBR / RAW)

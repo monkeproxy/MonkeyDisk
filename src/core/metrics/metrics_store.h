@@ -93,7 +93,7 @@ struct MetricsSummary {
 
     bool current_os_noise     = false;
 
-    // Real-time Timing Map stream metadata (DiskAnalyzer-style sliding window)
+    // Real-time Timing Map stream metadata (sliding window)
     uint64_t stream_block_bytes      = 4ULL * 1024 * 1024;
     uint64_t stream_window_start_lba = 0;
     uint64_t stream_window_end_lba   = 0;
