@@ -191,7 +191,7 @@ cmake --build build --config Release
 
 ## 🐒 Versões & Codinomes
 
-Cada grande versão do **MonkeyDisk** segue o padrão SemVer (`MAJOR.MINOR.PATCH`) e carrega o codinome de um macaco que marcou a história:
+Cada grande versão do **MonkeyDisk** carrega o codinome de um macaco que marcou a história:
 
 - **`v2.0.0` — Little Punch:** *dedicada à memória do pequeno Punch, cuja história de resiliência e afeto emocionou o mundo.*
 
