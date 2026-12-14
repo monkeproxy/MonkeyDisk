@@ -4,6 +4,8 @@
 
 Desenvolvida do zero em **C++20 + Dear ImGui + ImPlot + DirectX 11 (com fallback WARP)** para reunir, em uma única interface rápida e objetiva, os principais recursos de análise de desempenho, latência, telemetria e integridade de SSDs.
 
+> ⬇️ **Baixar pronto para usar (Windows x64 / WinPE x64):** [Clique aqui para baixar a versão mais recente (`MonkeyDisk.exe` e `.zip`)](https://github.com/monkeproxy/MonkeyDisk/releases/latest) — não precisa instalar nem compilar nada!
+>
 > 📖 **Documentação completa:** consulte o [Guia de Uso (`docs/GUIA_DE_USO.md`)](docs/GUIA_DE_USO.md) para aprender a operar todos os modos de teste e interpretar cada gráfico, cor e alerta.
 
 ---
