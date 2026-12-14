@@ -17,7 +17,7 @@ BEGIN
         BLOCK "041604B0"
         BEGIN
             VALUE "CompanyName",      "MonkeyDisk"
-            VALUE "FileDescription",  "MonkeyDisk v2.0 - Diagnostico para SSDs SATA e NVMe"
+            VALUE "FileDescription",  "MonkeyDisk v2.0.0 - Diagnostico para SSDs SATA e NVMe"
             VALUE "FileVersion",      "2.0.0.0"
             VALUE "InternalName",     "MonkeyDisk"
             VALUE "OriginalFilename", "MonkeyDisk.exe"
