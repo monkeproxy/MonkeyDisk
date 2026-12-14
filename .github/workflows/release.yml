@@ -30,7 +30,7 @@ jobs:
 
       - name: Verify native Windows DLL portability
         run: |
-          DLLS=$(x86_64-w64-mingw32-objdump -p build/MonkeyDisk.exe | awk '/DLL Name:/ {print $3}' | sort)
+          DLLS=$(x86_64-w64-mingw32-objdump -p build/MonkeyDisk.exe | awk '/DLL Name:/ {print $3}' | LC_ALL=C sort)
           echo "$DLLS"
           EXPECTED=$(printf "ADVAPI32.dll\nD3DCOMPILER_47.dll\nGDI32.dll\nKERNEL32.dll\nSHELL32.dll\nUSER32.dll\nd3d11.dll\ndwmapi.dll\nmsvcrt.dll")
           if [ "$DLLS" != "$EXPECTED" ]; then
