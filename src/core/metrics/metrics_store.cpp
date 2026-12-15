@@ -358,7 +358,6 @@ void MetricsStore::record_command(uint64_t lba,
 
     if (!is_zeroed && !is_error) {
         record_latency_hist(latency_ms);
-        summary_.median_lat_ms = compute_median_lat_locked();
     }
 
     if (elapsed_sec > 0.001) {
@@ -465,6 +464,7 @@ void MetricsStore::record_command(uint64_t lba,
         }
         record_speed_hist(pt.speed_mbps);
         summary_.median_speed_mbps = compute_median_speed_locked();
+        summary_.median_lat_ms     = compute_median_lat_locked();
 
         // Update General Chart / Global Minimap bin (always indexed against full disk 0 .. disk_total_lbas!)
         int p = std::clamp(pass_index, 0, 2);
@@ -545,6 +545,7 @@ void MetricsStore::flush_slice(double elapsed_sec) {
     }
     record_speed_hist(pt.speed_mbps);
     summary_.median_speed_mbps = compute_median_speed_locked();
+    summary_.median_lat_ms     = compute_median_lat_locked();
 
     double disk_span = static_cast<double>(std::max<uint64_t>(1, summary_.disk_total_lbas));
     double disk_frac = std::clamp(static_cast<double>(slice_last_lba_) / disk_span, 0.0, 0.9999999);

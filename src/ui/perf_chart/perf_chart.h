@@ -30,6 +30,13 @@ struct PerfChartState {
     float y2_cap_ms         = 100.0f;  // Fixed 100ms default; 0 = Auto zoom
 
     bool dragging_general   = false;
+
+    // Calm ~3 Hz display state for Live real-time speed & latency pills (sliding window over plotted slices)
+    double pill_speed_mbps         = 0.0;
+    double pill_lat_ms             = 0.0;
+    double pill_last_update_ui_sec = -1.0;
+    double pill_last_slice_elapsed = -1.0;
+    size_t pill_last_slice_count   = 0;
 };
 
 struct ChartFonts {
