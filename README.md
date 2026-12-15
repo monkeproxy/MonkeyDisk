@@ -52,11 +52,11 @@ Alterne entre **Modo Escuro** e **Modo Claro** em tempo real pelo botão **`☼`
 
 ## 💡 Por que usar o MonkeyDisk?
 
-O **MonkeyDisk** foi desenvolvido do zero em **C++20 + Dear ImGui + ImPlot + DirectX 11** para reunir, em um único executável portátil, tudo o que técnicos precisam para diagnosticar SSDs com rapidez e segurança:
+O **MonkeyDisk** foi desenvolvido em **C++20 + Dear ImGui + ImPlot + DirectX 11** para reunir, em um único executável portátil, tudo o que técnicos precisam para diagnosticar SSDs com rapidez e segurança:
 
 | Diferencial | Na prática |
 | :--- | :--- |
-| **📦 100% Portátil** | Executável único sem instalação, sem WebView2 e sem gravar arquivos `.ini` no PC do cliente. |
+| **📦 100% Portátil** | Executável único sem instalação e sem gravar arquivos `.ini` no PC do cliente. |
 | **⚡ Roda em WinPE x64** | Usa DirectX 11 com fallback automático para software (**WARP**), funcionando mesmo sem driver de vídeo dedicado. |
 | **🛡️ Seguro por Padrão** | Sempre inicia em **Modo Seguro (Somente Leitura)** com bloqueio permanente em `C:` (SO), `X:` (WinPE) e no pendrive do próprio app. |
 | **🎯 Especializado em SSDs** | Limiares sub-milissegundo, filtro automático de áreas **TRIM**, detecção de **Ruído do SO** e verificação de sensor térmico real. |
@@ -67,7 +67,7 @@ O **MonkeyDisk** foi desenvolvido do zero em **C++20 + Dear ImGui + ImPlot + Dir
 ## 🚀 Principais Funções
 
 - **📊 Gráfico de Performance Unificado (`Tempo Real` ↔ `Geral`):**
-  - Curva de velocidade em tempo real com linha rastreadora horizontal, auto-zoom dinâmico e 5 escalas de osciloscópio (`1.5s/div` até `6s/div`).
+  - Curva de velocidade em tempo real com linha rastreadora horizontal, auto-zoom dinâmico e visualização temporal em 5 escalas (baseada em visualização de osciloscópio) (`1.5s/div` até `6s/div`).
   - Camadas clicáveis independentes para **Latência** e **Ruído do SO** (para identificar interferência externa do Windows e evitar falsos positivos), além de faixas indicando áreas **TRIM**.
   - Visão **Geral (`0% → 100%`)** consolidada ao longo de toda a capacidade do SSD com sobreposição de até 3 passadas de reteste.
 
