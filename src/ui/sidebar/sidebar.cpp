@@ -324,14 +324,12 @@ SidebarActions render_sidebar(const DiskInfo* disk,
     {
         enum class CardLevel : uint8_t { Unavailable = 0, Healthy, Warning, Critical };
 
-        const bool has_errors = (tel.media_errors > 0 || tel.nvme_critical_warning != 0);
-
-        // --- Saúde classification (internal NAND wear & critical media errors) ---
+        // --- Saúde classification (internal NAND wear % only; media/firmware alerts belong to the S.M.A.R.T. card) ---
         CardLevel health_lvl = CardLevel::Unavailable;
-        if (tel.available) {
-            if (has_errors || (tel.has_health_percent && tel.health_percent <= 20)) {
+        if (tel.available && tel.has_health_percent) {
+            if (tel.health_percent <= 20) {
                 health_lvl = CardLevel::Critical;
-            } else if (tel.has_health_percent && tel.health_percent <= 60) {
+            } else if (tel.health_percent <= 60) {
                 health_lvl = CardLevel::Warning;
             } else {
                 health_lvl = CardLevel::Healthy;
@@ -632,9 +630,9 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                     ImGui::SetTooltip(
                         "SPARE (Blocos Reserva da NAND): %d%%\n"
                         "Representa a reserva de blocos sobressalentes usada pelo firmware para substituir blocos defeituosos.\n"
-                        "• 95%% a 100%%: Saudável (reserva íntegra)\n"
-                        "• 80%% a 94%%: Alerta (consumo perceptível de blocos reserva)\n"
-                        "• Abaixo de 80%%: Crítico (degradação severa da NAND — risco de falha iminente)",
+                        "- 95%% a 100%%: Saudável (reserva íntegra)\n"
+                        "- 80%% a 94%%: Alerta (consumo perceptível de blocos reserva)\n"
+                        "- Abaixo de 80%%: Crítico (degradação severa da NAND — risco de falha iminente)",
                         tel.available_spare_percent);
                 } else {
                     ImGui::SetTooltip("SPARE indisponível: este SSD não reporta percentual de blocos reserva no S.M.A.R.T.");
@@ -644,13 +642,16 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                     ImGui::SetTooltip(
                         "SAÚDE DA NAND: %d%% (desgaste: %d%%)\n"
                         "Baseado no contador interno de ciclos P/E do firmware (%s).\n"
-                        "• Acima de 60%%: Saudável\n"
-                        "• 21%% a 60%%: Alerta (desgaste moderado)\n"
-                        "• Até 20%% ou erros críticos de mídia: Crítico",
+                        "- Acima de 60%%: Saudável\n"
+                        "- 21%% a 60%%: Alerta (desgaste moderado)\n"
+                        "- Até 20%%: Crítico (desgaste severo / fim da vida útil nominal)\n"
+                        "Erros críticos de mídia, setores ou firmware são sinalizados no card S.M.A.R.T. abaixo.",
                         tel.health_percent, 100 - tel.health_percent,
                         tel.is_nvme_native ? "NVMe Percentage Used" : "S.M.A.R.T. ATA");
                 } else if (tel.available) {
-                    ImGui::SetTooltip("Este SSD não reporta atributo de %% de vida útil no S.M.A.R.T.\nStatus baseado nos contadores de erros críticos de mídia.");
+                    ImGui::SetTooltip(
+                        "SAÚDE indisponível: este SSD não reporta percentual de vida útil da NAND no S.M.A.R.T.\n"
+                        "Consulte o card S.M.A.R.T. abaixo para verificar eventuais alertas de mídia ou setores.");
                 } else {
                     ImGui::SetTooltip("Telemetria S.M.A.R.T. indisponível para este disco.");
                 }
@@ -915,7 +916,7 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                 std::string rem_tip = "Outros alertas S.M.A.R.T.:";
                 for (size_t i = shown; i < total; ++i) {
                     if (alerts[i].critical) rem_crit = true;
-                    rem_tip += "\n• " + alerts[i].tooltip;
+                    rem_tip += "\n- " + alerts[i].tooltip;
                 }
                 rem_tip += "\nClique para abrir o Resumo S.M.A.R.T.";
 

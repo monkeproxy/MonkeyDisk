@@ -21,6 +21,18 @@ ImU32 vec4_to_u32(const ImVec4& c, float alpha_override = -1.0f) {
     );
 }
 
+// Median of a small non-empty sliding-window sample buffer (in-place, O(N))
+double compute_window_median(std::vector<double>& vals) {
+    if (vals.empty()) return 0.0;
+    const size_t n   = vals.size();
+    const size_t mid = n / 2;
+    std::nth_element(vals.begin(), vals.begin() + mid, vals.end());
+    if (n % 2 == 1) return vals[mid];
+    const double upper = vals[mid];
+    const double lower = *std::max_element(vals.begin(), vals.begin() + mid);
+    return 0.5 * (lower + upper);
+}
+
 // Non-clickable rounded status/metric pill with optional hover tooltip and trailing upward peak triangle
 void draw_info_pill(const char* text,
                     const ImVec4& bg_col,
@@ -233,14 +245,6 @@ void render_perf_chart(const MetricsSnapshot& snap,
                          "Linha roxa de pico de latência (ms) com escala no eixo direito.");
 
         ImGui::SameLine(0, compact ? 4.0f : 6.0f);
-        draw_toggle_pill("Jitter", "##ToggleJitPill", st.show_jitter,
-                         lt_bg(ImVec4(0.42f, 0.12f, 0.14f, 1.0f)),
-                         lt_bd(ImVec4(0.96f, 0.34f, 0.34f, 0.95f)),
-                         lt_fg(ImVec4(1.00f, 0.72f, 0.72f, 1.0f)),
-                         hdr_pad_x, hdr_pill_h,
-                         "Linha vermelha de oscilação/engasgo (ms) + barra transversal ao vivo.");
-
-        ImGui::SameLine(0, compact ? 4.0f : 6.0f);
         draw_toggle_pill(compact ? "SO" : "Ruído SO", "##ToggleSOPill", st.show_os_noise,
                          lt_bg(ImVec4(0.38f, 0.25f, 0.05f, 1.0f)),
                          lt_bd(ImVec4(0.96f, 0.66f, 0.10f, 0.95f)),
@@ -292,13 +296,51 @@ void render_perf_chart(const MetricsSnapshot& snap,
     ImGui::Separator();
 
     // =========================================================================
-    // MODE 1: UNIFIED LIVE (Win11 trackers for Speed & Jitter; 10-div oscilloscope timebase!)
+    // MODE 1: UNIFIED LIVE (Win11 tracker for Speed; 10-div oscilloscope timebase!)
     // =========================================================================
     if (st.view_mode == ChartViewMode::Live) {
-        const bool show_y2      = st.show_latency || st.show_jitter;
+        const bool show_y2      = st.show_latency;
         const bool use_gb       = (sum.peak_speed_mbps >= 1000.0 || sum.current_speed_mbps >= 1000.0);
         const bool is_write_now = (!snap.time_slices.empty() && snap.time_slices.back().is_write);
-        const ImVec4 speed_col  = is_write_now ? ThemeColors::accent_amber : ThemeColors::accent_green;
+        const ImVec4 speed_col  = ThemeColors::accent_green;
+
+        // Refresh calm ~3 Hz real-time pill values from the recent ~1.3s window of the plotted curves.
+        // When stopped/completed/paused, capture any final slice once and freeze on the last recent plateau.
+        static constexpr double kPillWindowSec  = 1.3;
+        static constexpr double kPillCadenceSec = 0.33;
+        if (snap.time_slices.empty()) {
+            st.pill_speed_mbps         = 0.0;
+            st.pill_lat_ms             = 0.0;
+            st.pill_last_update_ui_sec = -1.0;
+            st.pill_last_slice_elapsed = -1.0;
+            st.pill_last_slice_count   = 0;
+        } else {
+            const double t_latest      = snap.time_slices.back().elapsed_sec;
+            const size_t n_slices      = snap.time_slices.size();
+            const double ui_now        = ImGui::GetTime();
+            const bool new_run         = (st.pill_last_update_ui_sec < 0.0) || (t_latest < st.pill_last_slice_elapsed);
+            const bool has_new_slice   = (t_latest != st.pill_last_slice_elapsed) || (n_slices != st.pill_last_slice_count);
+            const bool cadence_elapsed = (ui_now - st.pill_last_update_ui_sec) >= kPillCadenceSec;
+            const bool should_refresh  = new_run ||
+                (sum.state == EngineState::Running ? (has_new_slice && cadence_elapsed) : has_new_slice);
+
+            if (should_refresh) {
+                std::vector<double> win_spd, win_lat;
+                win_spd.reserve(40);
+                win_lat.reserve(40);
+                const double win_start = t_latest - kPillWindowSec;
+                for (auto it = snap.time_slices.rbegin(); it != snap.time_slices.rend(); ++it) {
+                    if (!win_spd.empty() && it->elapsed_sec < win_start) break;
+                    win_spd.push_back(it->speed_mbps);
+                    win_lat.push_back(it->max_latency_ms);
+                }
+                st.pill_speed_mbps         = compute_window_median(win_spd);
+                st.pill_lat_ms             = compute_window_median(win_lat);
+                st.pill_last_update_ui_sec = ui_now;
+                st.pill_last_slice_elapsed = t_latest;
+                st.pill_last_slice_count   = n_slices;
+            }
+        }
 
         // --- Status & Live Metrics Pills (non-clickable, color-coded, values only) ---
         {
@@ -362,44 +404,43 @@ void render_perf_chart(const MetricsSnapshot& snap,
                            pad_x, pill_h,
                            "Progresso concluído | Tempo decorrido ativo");
 
-            // 3. Real average speed + Peak speed pill (green matching speed line, or amber during writes; values only)
+            // 3. Real-time recent speed + Global peak speed pill (always green matching speed line; values only)
             ImGui::SameLine(0, gap_x);
             char spd_buf[64];
             snprintf(spd_buf, sizeof(spd_buf), "%s%s%s",
-                     format_speed(sum.avg_speed_mbps).c_str(),
+                     format_speed(st.pill_speed_mbps).c_str(),
                      sep,
                      format_speed(sum.peak_speed_mbps).c_str());
-            ImVec4 spd_bg = is_write_now ? lt_bg(ImVec4(0.28f, 0.19f, 0.04f, 1.0f)) : lt_bg(ImVec4(0.07f, 0.24f, 0.14f, 1.0f));
-            ImVec4 spd_bd = is_write_now ? lt_bd(ImVec4(0.96f, 0.62f, 0.04f, 0.85f)) : lt_bd(ImVec4(0.13f, 0.77f, 0.37f, 0.85f));
-            ImVec4 spd_fg = is_write_now ? lt_fg(ImVec4(0.99f, 0.78f, 0.28f, 1.0f)) : lt_fg(ImVec4(0.26f, 0.92f, 0.52f, 1.0f));
+            ImVec4 spd_bg = lt_bg(ImVec4(0.07f, 0.24f, 0.14f, 1.0f));
+            ImVec4 spd_bd = lt_bd(ImVec4(0.13f, 0.77f, 0.37f, 0.85f));
+            ImVec4 spd_fg = lt_fg(ImVec4(0.26f, 0.92f, 0.52f, 1.0f));
             draw_info_pill(spd_buf, spd_bg, spd_bd, spd_fg, pad_x, pill_h,
-                           "Velocidade média real | Velocidade de pico", true);
+                           "Velocidade em tempo real (janela recente) | Velocidade de pico", true);
 
-            // 4. Median latency + Max (peak) latency pill (purple matching latency line; values only)
+            // 4. Real-time recent latency + Global max (peak) latency pill (purple matching latency line; values only)
             ImGui::SameLine(0, gap_x);
-            char med_lat_str[24], max_lat_str[24], lat_buf[64];
-            if (sum.median_lat_ms >= 100.0) snprintf(med_lat_str, sizeof(med_lat_str), "%.1f ms", sum.median_lat_ms);
-            else snprintf(med_lat_str, sizeof(med_lat_str), "%.2f ms", sum.median_lat_ms);
+            char cur_lat_str[24], max_lat_str[24], lat_buf[64];
+            if (st.pill_lat_ms >= 100.0) snprintf(cur_lat_str, sizeof(cur_lat_str), "%.1f ms", st.pill_lat_ms);
+            else snprintf(cur_lat_str, sizeof(cur_lat_str), "%.2f ms", st.pill_lat_ms);
             if (sum.max_lat_ms >= 100.0) snprintf(max_lat_str, sizeof(max_lat_str), "%.1f ms", sum.max_lat_ms);
             else snprintf(max_lat_str, sizeof(max_lat_str), "%.2f ms", sum.max_lat_ms);
-            snprintf(lat_buf, sizeof(lat_buf), "%s%s%s", med_lat_str, sep, max_lat_str);
+            snprintf(lat_buf, sizeof(lat_buf), "%s%s%s", cur_lat_str, sep, max_lat_str);
             draw_info_pill(lat_buf,
                            lt_bg(ImVec4(0.21f, 0.11f, 0.33f, 1.0f)),
                            lt_bd(ImVec4(0.66f, 0.33f, 0.97f, 0.85f)),
                            lt_fg(ImVec4(0.79f, 0.56f, 1.00f, 1.0f)),
                            pad_x, pill_h,
-                           "Latência mediana (piso normal) | Latência máxima (pior pico)", true);
+                           "Latência em tempo real (janela recente) | Latência máxima (pior pico)", true);
         }
 
         float rem_plot_h = std::max(85.0f, ImGui::GetContentRegionAvail().y);
 
-        std::vector<double> xs, ys_speed, ys_lat, ys_jit;
+        std::vector<double> xs, ys_speed, ys_lat;
         std::vector<double> noise_x, noise_y;
         std::vector<double> trim_x, trim_y;
         xs.reserve(snap.time_slices.size());
         ys_speed.reserve(snap.time_slices.size());
         if (st.show_latency) ys_lat.reserve(snap.time_slices.size());
-        if (st.show_jitter)  ys_jit.reserve(snap.time_slices.size());
 
         double t_max = snap.time_slices.empty() ? 0.0 : snap.time_slices.back().elapsed_sec;
         double x_max = std::max<double>(window_sec, t_max);
@@ -413,13 +454,11 @@ void render_perf_chart(const MetricsSnapshot& snap,
             xs.push_back(pt.elapsed_sec);
             ys_speed.push_back(v);
             if (st.show_latency) ys_lat.push_back(pt.max_latency_ms);
-            if (st.show_jitter)  ys_jit.push_back(pt.jitter_ms);
 
             // Auto-scale vertical axes strictly against the currently visible window [x_min, x_max]!
             if (pt.elapsed_sec >= x_min - 0.1) {
                 if (v > y_spd_max) y_spd_max = v;
                 if (st.show_latency && pt.max_latency_ms > y_ms_max) y_ms_max = pt.max_latency_ms;
-                if (st.show_jitter  && pt.jitter_ms      > y_ms_max) y_ms_max = pt.jitter_ms;
             }
         }
 
@@ -486,21 +525,14 @@ void render_perf_chart(const MetricsSnapshot& snap,
                 ImPlot::SetNextLineStyle(speed_col, 1.25f);
                 ImPlot::PlotLine("Velocidade", xs.data(), ys_speed.data(), static_cast<int>(xs.size()));
 
-                // Optional Latency line only (thin purple 1.1px — no horizontal bar, uses right Y2 scale + header readout)
+                // Optional Latency line (thin purple 1.1px, uses right Y2 scale + horizontal live tracker)
                 if (st.show_latency && !ys_lat.empty()) {
                     ImPlot::SetAxes(ImAxis_X1, ImAxis_Y2);
                     ImPlot::SetNextLineStyle(ThemeColors::accent_purple, 1.10f);
                     ImPlot::PlotLine("Latência", xs.data(), ys_lat.data(), static_cast<int>(xs.size()));
                 }
 
-                // Optional Jitter line (thin red 1.1px)
-                if (st.show_jitter && !ys_jit.empty()) {
-                    ImPlot::SetAxes(ImAxis_X1, ImAxis_Y2);
-                    ImPlot::SetNextLineStyle(ThemeColors::accent_red, 1.10f);
-                    ImPlot::PlotLine("Jitter", xs.data(), ys_jit.data(), static_cast<int>(xs.size()));
-                }
-
-                // --- Dynamic Horizontal Tracker Bars (Speed & Jitter only; Latency bar removed) ---
+                // --- Dynamic Horizontal Tracker Bars (Speed + optional Latency) ---
                 ImDrawList* pdl = ImPlot::GetPlotDrawList();
                 ImVec2 ppos = ImPlot::GetPlotPos();
                 ImVec2 psize = ImPlot::GetPlotSize();
@@ -521,13 +553,15 @@ void render_perf_chart(const MetricsSnapshot& snap,
                                             0.0f, placed_boxes);
                 }
 
-                // 2. Jitter horizontal bar (only when Jitter is enabled!)
-                if (st.show_jitter && !ys_jit.empty()) {
-                    double cur_j = ys_jit.back();
-                    ImVec2 px = ImPlot::PlotToPixels(x_max, cur_j, ImAxis_X1, ImAxis_Y2);
+                // 2. Optional Latency horizontal bar + live peak readout (when Latency overlay is enabled)
+                if (st.show_latency && !ys_lat.empty()) {
+                    double cur_lat = ys_lat.back();
+                    ImVec2 px = ImPlot::PlotToPixels(x_max, cur_lat, ImAxis_X1, ImAxis_Y2);
                     char lbl[48];
-                    snprintf(lbl, sizeof(lbl), "Jitter: %.2f ms", cur_j);
-                    draw_horizontal_tracker(pdl, ppos, psize, px.y, ThemeColors::accent_red, 0.85f,
+                    if (cur_lat >= 100.0) snprintf(lbl, sizeof(lbl), "Latência: %.1f ms", cur_lat);
+                    else snprintf(lbl, sizeof(lbl), "Latência: %.2f ms", cur_lat);
+                    const ImVec4 lat_tracker_col = lt_pick(ImVec4(0.76f, 0.50f, 1.00f, 1.0f), ThemeColors::accent_purple);
+                    draw_horizontal_tracker(pdl, ppos, psize, px.y, lat_tracker_col, 1.00f,
                                             lbl, fonts.small_thin ? fonts.small_thin : fonts.regular,
                                             0.0f, placed_boxes);
                 }

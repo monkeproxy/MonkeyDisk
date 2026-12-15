@@ -25,12 +25,18 @@ struct PerfChartState {
     int timebase_idx        = 0;       // 5 steps (10 horizontal divs): 1.5s, 2s, 3s, 4.5s, 6s per div (15s..60s total)
 
     // Optional oscilloscope overlay layers in Live mode
-    bool show_latency       = false; // Purple peak latency line (ms)
-    bool show_jitter        = false; // Red live jitter line (ms)
+    bool show_latency       = true;  // Purple peak latency line (ms)
     bool show_os_noise      = true;  // Subtle amber bottom ribbon
     float y2_cap_ms         = 100.0f;  // Fixed 100ms default; 0 = Auto zoom
 
     bool dragging_general   = false;
+
+    // Calm ~3 Hz display state for Live real-time speed & latency pills (sliding window over plotted slices)
+    double pill_speed_mbps         = 0.0;
+    double pill_lat_ms             = 0.0;
+    double pill_last_update_ui_sec = -1.0;
+    double pill_last_slice_elapsed = -1.0;
+    size_t pill_last_slice_count   = 0;
 };
 
 struct ChartFonts {

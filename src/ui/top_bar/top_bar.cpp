@@ -339,7 +339,7 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
     }
     ImGui::SameLine(0, 4);
     ImGui::SetCursorPosY(row1_y + std::max(0.0f, (sq_btn - ImGui::GetTextLineHeight()) * 0.5f + 1.0f));
-    ImGui::TextDisabled("v2.0.0");
+    ImGui::TextDisabled("v2.0.1");
 
     // Square Instagram button right next to version (full-bleed icon + lilac highlight that lights up on hover)
     const auto& icons = top_bar_icon_atlas();
@@ -557,28 +557,33 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
 
         SquarePillStyle lock_st;
         if (is_bench_unlocked) {
-            // 🔓 Liberado: vermelho vivo
+            // 🔓 Liberado: vermelho vivo (no Modo Claro usa preenchimento/borda pastel via lt_bg/lt_bd
+            // igual ao escudo vermelho ao lado, mantendo tint branco para o ícone RGBA32 completo)
             lock_st = SquarePillStyle{
                 lt_bg(ImVec4(0.58f, 0.13f, 0.14f, 1.0f)),
                 lt_bg(ImVec4(0.72f, 0.18f, 0.19f, 1.0f)),
                 lt_bd(ImVec4(0.96f, 0.34f, 0.34f, 0.95f)),
-                lt_fg(ImVec4(1.00f, 1.00f, 1.00f, 1.0f))
+                ImVec4(1.00f, 1.00f, 1.00f, 1.0f),
+                is_light() ? 1.25f : 1.15f
             };
         } else if (can_unlock) {
-            // 🔐 Disponível para ativação: âmbar vivo (Light Mode: #F8FAFC bg, #CBD5E1 border, #B45309 icon)
+            // 🔐 Disponível para ativação: destaque âmbar/laranja (no Modo Claro usa preenchimento
+            // laranja pastel claro harmonizado com o fundo branco + borda laranja viva, mantendo
+            // tint branco (1,1,1,1) para preservar as cores vivas do ícone RGBA32 completo)
             lock_st = is_light()
                 ? SquarePillStyle{
-                    ImVec4(0.973f, 0.980f, 0.988f, 1.0f), // #F8FAFC
-                    ImVec4(0.996f, 0.953f, 0.780f, 1.0f), // subtle amber hover
-                    ImVec4(0.796f, 0.835f, 0.882f, 1.0f), // #CBD5E1
-                    ImVec4(0.706f, 0.325f, 0.035f, 1.0f), // #B45309
-                    1.0f
+                    ImVec4(0.980f, 0.855f, 0.710f, 1.0f), // #FADAB5 pastel orange fill
+                    ImVec4(0.965f, 0.788f, 0.588f, 1.0f), // #F6C996 pastel orange hover
+                    ImVec4(0.851f, 0.467f, 0.024f, 1.0f), // #D97706 vivid orange border
+                    ImVec4(1.000f, 1.000f, 1.000f, 1.0f), // no tint (preserve full-color RGBA32)
+                    1.25f
                 }
                 : SquarePillStyle{
                     ImVec4(0.46f, 0.23f, 0.07f, 1.0f),
                     ImVec4(0.62f, 0.31f, 0.10f, 1.0f),
                     ImVec4(0.95f, 0.58f, 0.14f, 0.95f),
-                    ImVec4(1.00f, 1.00f, 1.00f, 1.0f)
+                    ImVec4(1.00f, 1.00f, 1.00f, 1.0f),
+                    1.15f
                 };
         } else {
             // 🔒 Bloqueado: cinza neutro apagado (Light Mode: #F8FAFC bg, #CBD5E1 border, #334155 icon)
@@ -642,7 +647,7 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
         switch (m) {
             case TestMode::SequentialRead:
                 return "Leitura Sequencial com Filtro TRIM (padrão · 100% Somente Leitura)\n"
-                       "Varre o SSD do início ao fim detectando blocos lentos, jitter e quedas de velocidade.\n"
+                       "Varre o SSD do início ao fim detectando blocos lentos, picos de latência e quedas de velocidade.\n"
                        "Filtra blocos zerados/TRIM para não mascarar a análise real.\n"
                        "Recomendado: Bloco 128 KB (padrão) · QD 1.";
             case TestMode::RandomReadFTL:
@@ -803,7 +808,7 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
                 case 128:
                     return "128 KB (padrão) — Equilíbrio ideal para diagnóstico geral (SATA e NVMe)\n"
                            "Melhor relação entre velocidade de varredura e precisão para\n"
-                           "detectar quedas de latência, jitter e blocos lentos.";
+                           "detectar picos de latência e blocos lentos.";
                 case 256:
                     return "256 KB — Varredura rápida em SSDs NVMe\n"
                            "Acelera a leitura completa em SSDs de maior capacidade\n"

@@ -59,7 +59,7 @@ O **MonkeyDisk** foi desenvolvido do zero em **C++20 + Dear ImGui + ImPlot + Dir
 | **📦 100% Portátil** | Executável único sem instalação, sem WebView2 e sem gravar arquivos `.ini` no PC do cliente. |
 | **⚡ Roda em WinPE x64** | Usa DirectX 11 com fallback automático para software (**WARP**), funcionando mesmo sem driver de vídeo dedicado. |
 | **🛡️ Seguro por Padrão** | Sempre inicia em **Modo Seguro (Somente Leitura)** com bloqueio permanente em `C:` (SO), `X:` (WinPE) e no pendrive do próprio app. |
-| **🎯 Especializado em SSDs** | Limiares sub-milissegundo, filtro automático de áreas **TRIM**, medição de **Jitter**, **Ruído do SO** e verificação de sensor térmico real. |
+| **🎯 Especializado em SSDs** | Limiares sub-milissegundo, filtro automático de áreas **TRIM**, detecção de **Ruído do SO** e verificação de sensor térmico real. |
 
 ---
 
@@ -68,7 +68,7 @@ O **MonkeyDisk** foi desenvolvido do zero em **C++20 + Dear ImGui + ImPlot + Dir
 
 - **📊 Gráfico de Performance Unificado (`Tempo Real` ↔ `Geral`):**
   - Curva de velocidade em tempo real com linha rastreadora horizontal, auto-zoom dinâmico e 5 escalas de osciloscópio (`1.5s/div` até `6s/div`).
-  - Camadas clicáveis independentes para **Latência**, **Jitter** e **Ruído do SO** (para identificar interferência externa do Windows e evitar falsos positivos), além de faixas indicando áreas **TRIM**.
+  - Camadas clicáveis independentes para **Latência** e **Ruído do SO** (para identificar interferência externa do Windows e evitar falsos positivos), além de faixas indicando áreas **TRIM**.
   - Visão **Geral (`0% → 100%`)** consolidada ao longo de toda a capacidade do SSD com sobreposição de até 3 passadas de reteste.
 
 - **🟩 Timing Map de Alta Densidade (`80 × 22` = 1.760 blocos) + Minimapa Global:**
@@ -109,7 +109,7 @@ O **MonkeyDisk** foi desenvolvido do zero em **C++20 + Dear ImGui + ImPlot + Dir
 <a id="download"></a>
 ## ⬇️ Download e Como Usar
 
-1. Acesse a [**página da versão mais recente (Releases)**](https://github.com/monkeproxy/MonkeyDisk/releases/latest) e baixe o arquivo **`MonkeyDisk_v2.0.0.zip`**.
+1. Acesse a [**página da versão mais recente (Releases)**](https://github.com/monkeproxy/MonkeyDisk/releases/latest) e baixe o arquivo **`MonkeyDisk_v2.0.1.zip`**.
 2. Extraia o pacote (ou copie apenas `MonkeyDisk.exe` para o seu pendrive de ferramentas / WinPE).
 3. Dê um duplo clique em **`MonkeyDisk.exe`** e aceite a permissão de **Administrador**.
 
@@ -173,7 +173,7 @@ cmake --build build --config Release
     │   ├── device/           # Enumeração de discos, SATA/NVMe/USB e proteções SO/WinPE
     │   ├── telemetry/        # NVMe Health Log nativo + ATA/SAT S.M.A.R.T. + detector térmico
     │   ├── safety/           # Trava Modo Seguro, código aleatório, limpeza/formatação e TRIM
-    │   ├── metrics/          # Ring buffers 25Hz, Timing Map, Jitter e queda SLC -> NAND
+    │   ├── metrics/          # Ring buffers 25Hz, Timing Map, latência e queda SLC -> NAND
     │   └── io_engine/        # Motor Overlapped QD1..16 com VirtualAlloc e QPC (µs)
     │       └── modes/        # Modos plugáveis (SeqRead, RandFTL, SafeMixed, FullBench, SLC)
     └── ui/

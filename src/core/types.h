@@ -196,7 +196,7 @@ inline const char* test_mode_label(TestMode m) {
 }
 
 enum class ChartViewMode : uint8_t {
-    Live = 0,       // Unified Real-Time view (Performance Win11 + optional Latency, Jitter & OS Noise layers)
+    Live = 0,       // Unified Real-Time view (Performance Win11 + optional Latency & OS Noise layers)
     General         // Classic 0% -> 100% full-disk view (+ overlaid retest passes)
 };
 
