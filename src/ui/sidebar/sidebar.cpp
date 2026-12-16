@@ -1124,12 +1124,23 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                 pr_bd = lt_bd(ImVec4(0.92f, 0.60f, 0.14f, 0.95f));
                 pr_fg = lt_fg(ImVec4(1.00f, 0.86f, 0.50f, 1.0f));
             }
-            char tip_pr[128];
-            snprintf(tip_pr, sizeof(tip_pr), "Interface: %s%s%s",
-                     interface_kind_label(disk->interface_kind),
-                     disk->bus_detail.empty() ? "" : " — ",
-                     disk->bus_detail.c_str());
-            emit_sum_pill("##di_proto", proto_lbl, pr_bg, pr_bd, pr_fg, tip_pr);
+            std::string tip_pr = "Interface: " + disk->active_interface_summary();
+            std::string spec_pr = disk->native_spec_summary();
+            if (!spec_pr.empty() && spec_pr != "N/D") {
+                tip_pr += "\nEspecificação: " + spec_pr;
+            }
+            emit_sum_pill("##di_proto", proto_lbl, pr_bg, pr_bd, pr_fg, tip_pr.c_str());
+
+            // 2b. Native PCIe generation pill (strictly NVMe when max generation was read from PCIe endpoint)
+            if (disk->has_nvme_gen_pill()) {
+                std::string gen_lbl = disk->nvme_gen_pill_label();
+                std::string gen_tip = disk->nvme_gen_pill_tooltip();
+                emit_sum_pill("##di_pcie_gen", gen_lbl.c_str(),
+                              lt_bg(ImVec4(0.15f, 0.16f, 0.34f, 1.0f)),
+                              lt_bd(ImVec4(0.48f, 0.56f, 0.96f, 0.95f)),
+                              lt_fg(ImVec4(0.78f, 0.86f, 1.00f, 1.0f)),
+                              gen_tip.c_str());
+            }
 
             // 3. Compact Capacity pill (e.g. 238 GB / 1.0 TB)
             char cap_lbl[24];
@@ -1187,7 +1198,7 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                 ImGui::InvisibleButton("##di_usb_card", ImVec2(inner_w, usb_h));
                 if (ImGui::IsItemHovered()) {
                     ImGui::SetTooltip("Adaptador USB detectado (%s).\nA velocidade máxima e alguns comandos S.M.A.R.T. podem ser limitados pela ponte USB.",
-                                      disk->bus_detail.c_str());
+                                      disk->active_interface_summary().c_str());
                 }
                 dl->AddRectFilled(ub0, ub1, lt_bg(IM_COL32(58, 36, 12, 245)), 4.0f);
                 dl->AddRect(ub0, ub1, lt_bd(IM_COL32(242, 158, 31, 215)), 4.0f, 0, 1.1f);
@@ -1206,34 +1217,73 @@ SidebarActions render_sidebar(const DiskInfo* disk,
             dl->AddLine(ImVec2(hdr_p0.x, cur_y), ImVec2(hdr_p1.x, cur_y), chip_bd, 1.0f);
             cur_y += 6.0f;
 
+            // Window-local right edge inside card so wrapped text never clips at the right border
+            const float wrap_local_x = hdr_p1.x - ImGui::GetWindowPos().x;
+
             // --- Hardware block ---
             ImGui::SetCursorScreenPos(ImVec2(hdr_p0.x, cur_y));
-            ImGui::PushTextWrapPos(hdr_p1.x);
+            ImGui::PushTextWrapPos(wrap_local_x);
             ImGui::TextUnformatted(disk->model.c_str());
             ImGui::PopTextWrapPos();
 
             ImGui::SetCursorScreenPos(ImVec2(hdr_p0.x, ImGui::GetCursorScreenPos().y));
             ImGui::PushFont(small_font);
+            ImGui::PushTextWrapPos(wrap_local_x);
             ImGui::TextDisabled("Serial: %s", disk->serial.empty() ? "N/D" : disk->serial.c_str());
             ImGui::SetCursorScreenPos(ImVec2(hdr_p0.x, ImGui::GetCursorScreenPos().y));
             ImGui::TextDisabled("Firmware: %s", disk->firmware.empty() ? "N/D" : disk->firmware.c_str());
+            ImGui::PopTextWrapPos();
 
-            ImVec4 iface_col = is_usb_interface(disk->interface_kind)
+            auto emit_labeled_field = [&](const char* label,
+                                          const std::string& value,
+                                          const ImVec4& value_col,
+                                          const std::string& tooltip) {
+                ImVec2 f_start(hdr_p0.x, ImGui::GetCursorScreenPos().y + 2.0f);
+                ImGui::SetCursorScreenPos(f_start);
+
+                float lbl_w = ImGui::CalcTextSize(label).x;
+                float val_w = ImGui::CalcTextSize(value.c_str()).x;
+                if (lbl_w + 4.0f + val_w <= inner_w) {
+                    ImGui::TextColored(ThemeColors::text_muted, "%s", label);
+                    ImGui::SameLine(0.0f, 4.0f);
+                    ImGui::TextColored(value_col, "%s", value.c_str());
+                } else {
+                    ImGui::TextColored(ThemeColors::text_muted, "%s", label);
+                    ImGui::SetCursorScreenPos(ImVec2(hdr_p0.x, ImGui::GetCursorScreenPos().y - 3.0f));
+                    ImGui::PushStyleColor(ImGuiCol_Text, value_col);
+                    ImGui::PushTextWrapPos(wrap_local_x);
+                    ImGui::TextUnformatted(value.c_str());
+                    ImGui::PopTextWrapPos();
+                    ImGui::PopStyleColor();
+                }
+
+                ImVec2 f_end(hdr_p1.x, ImGui::GetItemRectMax().y);
+                if (!tooltip.empty() &&
+                    ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) &&
+                    ImGui::IsMouseHoveringRect(f_start, f_end)) {
+                    ImGui::SetTooltip("%s", tooltip.c_str());
+                }
+            };
+
+            // Especificação: native hardware capability (independent of active interface)
+            emit_labeled_field("Especificação:",
+                               disk->native_spec_summary(),
+                               ThemeColors::text_primary,
+                               disk->native_spec_tooltip());
+
+            // Interface: active operating technology and bandwidth (strictly current link)
+            ImVec4 iface_col = (is_usb_interface(disk->interface_kind) || disk->is_link_downgraded())
                 ? ThemeColors::accent_amber
                 : (is_nvme_like(disk->interface_kind) ? ThemeColors::accent_cyan : ThemeColors::accent_green);
-            ImGui::SetCursorScreenPos(ImVec2(hdr_p0.x, ImGui::GetCursorScreenPos().y + 2.0f));
-            ImGui::Text("Interface:");
-            ImGui::SameLine(0, 4.0f);
-            ImGui::TextColored(iface_col, "%s", interface_kind_label(disk->interface_kind));
-            if (!disk->bus_detail.empty()) {
-                ImGui::SameLine(0, 4.0f);
-                ImGui::TextDisabled("· %s", disk->bus_detail.c_str());
-            }
+            emit_labeled_field("Interface:",
+                               disk->active_interface_summary(),
+                               iface_col,
+                               disk->active_interface_tooltip());
 
             if (is_usb_interface(disk->interface_kind)) {
                 ImGui::SetCursorScreenPos(ImVec2(hdr_p0.x, ImGui::GetCursorScreenPos().y));
                 ImGui::PushStyleColor(ImGuiCol_Text, ThemeColors::accent_amber);
-                ImGui::PushTextWrapPos(hdr_p1.x);
+                ImGui::PushTextWrapPos(wrap_local_x);
                 ImGui::TextUnformatted("Aviso: via ponte USB — velocidade pode ser limitada pelo adaptador.");
                 ImGui::PopTextWrapPos();
                 ImGui::PopStyleColor();
