@@ -3,6 +3,7 @@
 #include "core/types.h"
 #include "core/safety/safety_guard.h"
 #include "core/metrics/metrics_store.h"
+#include "core/updater/update_checker.h"
 #include "imgui.h"
 #include <string>
 
@@ -46,6 +47,8 @@ ModalActions render_modals(ModalsState& st,
                            SafetyGuard& safety,
                            LatencyThresholds& thresholds,
                            TestConfig& config,
+                           UpdateChecker& updater,
+                           const char* renderer_name,
                            ImFont* big_font);
 
 } // namespace md::ui

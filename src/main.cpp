@@ -16,6 +16,7 @@
 #include "core/safety/safety_guard.h"
 #include "core/metrics/metrics_store.h"
 #include "core/io_engine/io_engine.h"
+#include "core/updater/update_checker.h"
 
 #include "ui/theme.h"
 #include "ui/top_bar/top_bar.h"
@@ -269,6 +270,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     md::MetricsStore metrics;
     md::TelemetryService telemetry;
     md::IoEngine engine(metrics, safety);
+    md::UpdateChecker updater;
 
     std::vector<md::DiskInfo> disks = md::DeviceManager::enumerate_disks();
     int selected_disk_idx = disks.empty() ? -1 : 0;
@@ -495,7 +497,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
         // 3. MODALS
         auto mod_act = md::ui::render_modals(
-            modals_state, cur_disk, tel_snap, met_snap, safety, thresholds, config, big_font
+            modals_state, cur_disk, tel_snap, met_snap, safety, thresholds, config, updater, g_renderer_name, big_font
         );
         if (mod_act.unlocked_and_wiped && cur_disk) {
             int dn = cur_disk->disk_number;
@@ -608,6 +610,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     }
 
     // Graceful shutdown
+    updater.shutdown();
     engine.stop();
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();

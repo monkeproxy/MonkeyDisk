@@ -9,9 +9,26 @@
 #include <cstring>
 #include <vector>
 
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <shellapi.h>
+
 namespace md::ui {
 
 namespace {
+
+void open_external_url(const std::string& utf8_url) {
+    if (utf8_url.empty()) return;
+    int needed = MultiByteToWideChar(CP_UTF8, 0, utf8_url.data(),
+                                     static_cast<int>(utf8_url.size()), nullptr, 0);
+    if (needed <= 0) return;
+    std::wstring wurl(static_cast<size_t>(needed), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, utf8_url.data(),
+                        static_cast<int>(utf8_url.size()), wurl.data(), needed);
+    ShellExecuteW(nullptr, L"open", wurl.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+}
 
 enum class SmartSeverity : uint8_t {
     Ok = 0,
@@ -207,6 +224,8 @@ ModalActions render_modals(ModalsState& st,
                            SafetyGuard& safety,
                            LatencyThresholds& thresholds,
                            TestConfig& config,
+                           UpdateChecker& updater,
+                           const char* renderer_name,
                            ImFont* big_font) {
     ModalActions act;
 
@@ -639,7 +658,7 @@ ModalActions render_modals(ModalsState& st,
     }
 
     // =========================================================================
-    // 3. SETTINGS MODAL (No close 'X' button; hosts Test Parameters sub-modal)
+    // 3. SETTINGS MODAL (No close 'X' button; hosts Test Parameters & About sub-modals)
     // =========================================================================
     if (st.open_settings_req) {
         st.open_settings_req = false;
@@ -655,18 +674,19 @@ ModalActions render_modals(ModalsState& st,
     ImGui::PopStyleVar();
     if (settings_open) {
         const float close_w = 110.0f;
+        const ImGuiIO& io       = ImGui::GetIO();
+        const ImGuiStyle& style = ImGui::GetStyle();
+        ImFont* title_font = (io.Fonts && io.Fonts->Fonts.Size >= 2 && io.Fonts->Fonts[1])
+                                 ? io.Fonts->Fonts[1] : ImGui::GetFont();
+        ImFont* desc_font  = (io.Fonts && io.Fonts->Fonts.Size >= 3 && io.Fonts->Fonts[2])
+                                 ? io.Fonts->Fonts[2] : ImGui::GetFont();
+        ImFont* brand_font = (io.Fonts && io.Fonts->Fonts.Size >= 5 && io.Fonts->Fonts[4])
+                                 ? io.Fonts->Fonts[4] : title_font;
 
-        ImGui::Spacing();
-        {
-            const char* card_title = "Ajustar parâmetros de teste";
-            const char* card_desc  = "Ajuste os limiares de latência do Timing Map (ms), perfis SATA/NVMe, filtro TRIM, limite do teste de Cache SLC e opções do arquivo temporário.";
-
-            const ImGuiIO& io       = ImGui::GetIO();
-            const ImGuiStyle& style = ImGui::GetStyle();
-            ImFont* title_font = (io.Fonts && io.Fonts->Fonts.Size >= 2 && io.Fonts->Fonts[1])
-                                     ? io.Fonts->Fonts[1] : ImGui::GetFont();
-            ImFont* desc_font  = (io.Fonts && io.Fonts->Fonts.Size >= 3 && io.Fonts->Fonts[2])
-                                     ? io.Fonts->Fonts[2] : ImGui::GetFont();
+        auto render_settings_card = [&](const char* id,
+                                        const char* card_title,
+                                        const char* card_desc,
+                                        const char* badge_text) -> bool {
             const float title_sz = title_font->FontSize;
             const float desc_sz  = desc_font->FontSize;
 
@@ -676,12 +696,27 @@ ModalActions render_modals(ModalsState& st,
             const float gap_y  = 4.0f;
             const float text_w = std::max(40.0f, card_w - pad_x * 2.0f);
 
-            const ImVec2 title_px = title_font->CalcTextSizeA(title_sz, FLT_MAX, text_w, card_title);
+            const bool has_badge = (badge_text != nullptr && badge_text[0] != '\0');
+            float badge_pad_x = 7.0f;
+            float badge_pad_y = 2.0f;
+            ImVec2 badge_txt_px(0.0f, 0.0f);
+            float badge_w = 0.0f;
+            float badge_h = 0.0f;
+            float title_max_w = text_w;
+            if (has_badge) {
+                badge_txt_px = desc_font->CalcTextSizeA(desc_sz, FLT_MAX, 0.0f, badge_text);
+                badge_w = std::ceil(badge_txt_px.x + badge_pad_x * 2.0f);
+                badge_h = std::ceil(badge_txt_px.y + badge_pad_y * 2.0f);
+                title_max_w = std::max(40.0f, text_w - badge_w - 8.0f);
+            }
+
+            const ImVec2 title_px = title_font->CalcTextSizeA(title_sz, FLT_MAX, title_max_w, card_title);
             const ImVec2 desc_px  = desc_font->CalcTextSizeA(desc_sz, FLT_MAX, text_w, card_desc);
-            const float card_h    = std::ceil(pad_y + title_px.y + gap_y + desc_px.y + pad_y);
+            const float header_h  = std::max(title_px.y, badge_h);
+            const float card_h    = std::ceil(pad_y + header_h + gap_y + desc_px.y + pad_y);
 
             const ImVec2 p0    = ImGui::GetCursorScreenPos();
-            const bool clicked = ImGui::InvisibleButton("##OpenTestParamsCard", ImVec2(card_w, card_h));
+            const bool clicked = ImGui::InvisibleButton(id, ImVec2(card_w, card_h));
             const bool hovered = ImGui::IsItemHovered();
             const bool held    = ImGui::IsItemActive();
             if (hovered) {
@@ -701,26 +736,63 @@ ModalActions render_modals(ModalsState& st,
             dl->AddText(title_font, title_sz,
                         ImVec2(p0.x + pad_x, p0.y + pad_y),
                         ImGui::GetColorU32(ThemeColors::text_primary),
-                        card_title, nullptr, text_w);
+                        card_title, nullptr, title_max_w);
+            if (has_badge) {
+                const float bx0 = p1.x - pad_x - badge_w;
+                const float by0 = p0.y + pad_y + std::max(0.0f, (title_sz - badge_h) * 0.5f);
+                const ImVec2 bp0(bx0, by0);
+                const ImVec2 bp1(bx0 + badge_w, by0 + badge_h);
+                const ImU32 badge_bg = lt_pick(IM_COL32(72, 48, 16, 235), IM_COL32(254, 243, 199, 255));
+                const ImU32 badge_bd = lt_pick(IM_COL32(245, 158, 11, 200), IM_COL32(217, 119, 6, 210));
+                dl->AddRectFilled(bp0, bp1, badge_bg, 4.0f);
+                dl->AddRect(bp0, bp1, badge_bd, 4.0f, 0, 1.0f);
+                dl->AddText(desc_font, desc_sz,
+                            ImVec2(bp0.x + badge_pad_x, bp0.y + badge_pad_y),
+                            ImGui::GetColorU32(ThemeColors::accent_amber),
+                            badge_text);
+            }
             dl->AddText(desc_font, desc_sz,
-                        ImVec2(p0.x + pad_x, p0.y + pad_y + title_px.y + gap_y),
+                        ImVec2(p0.x + pad_x, p0.y + pad_y + header_h + gap_y),
                         ImGui::GetColorU32(ThemeColors::text_muted),
                         card_desc, nullptr, text_w);
+            return clicked;
+        };
 
-            if (clicked) {
-                // Snapshot live settings into draft buffer
-                st.draft_thresholds        = thresholds;
-                st.draft_detect_trim_zeros = config.detect_trim_zeros;
-                st.draft_trim_after_bench  = config.trim_after_bench;
-                st.draft_slc_test_limit_gb = config.slc_test_limit_gb;
-                st.draft_safe_temp_volume  = config.safe_temp_volume;
-                if (st.draft_safe_temp_volume.empty() && disk && !disk->volumes.empty()) {
-                    st.draft_safe_temp_volume = disk->volumes[0].letter;
-                }
-                st.draft_safe_temp_size_mb = config.safe_temp_size_mb;
-                st.thresholds_default_used = false;
-                ImGui::OpenPopup("Limiares de Latência e Opções");
+        const UpdateInfo upd_card = updater.snapshot();
+        std::string about_badge;
+        if (upd_card.status == UpdateStatus::UpdateAvailable) {
+            about_badge = !upd_card.latest_version.empty()
+                              ? (upd_card.latest_version + " disponível")
+                              : std::string("Nova versão");
+        }
+
+        ImGui::Spacing();
+        if (render_settings_card(
+                "##OpenTestParamsCard",
+                "Ajustar parâmetros de teste",
+                "Ajuste os limiares de latência do Timing Map (ms), perfis SATA/NVMe, filtro TRIM, limite do teste de Cache SLC e opções do arquivo temporário.",
+                nullptr)) {
+            // Snapshot live settings into draft buffer
+            st.draft_thresholds        = thresholds;
+            st.draft_detect_trim_zeros = config.detect_trim_zeros;
+            st.draft_trim_after_bench  = config.trim_after_bench;
+            st.draft_slc_test_limit_gb = config.slc_test_limit_gb;
+            st.draft_safe_temp_volume  = config.safe_temp_volume;
+            if (st.draft_safe_temp_volume.empty() && disk && !disk->volumes.empty()) {
+                st.draft_safe_temp_volume = disk->volumes[0].letter;
             }
+            st.draft_safe_temp_size_mb = config.safe_temp_size_mb;
+            st.thresholds_default_used = false;
+            ImGui::OpenPopup("Limiares de Latência e Opções");
+        }
+
+        ImGui::Spacing();
+        if (render_settings_card(
+                "##OpenAboutCard",
+                "Sobre o MonkeyDisk",
+                "Versão instalada, verificação de atualizações, licença e links oficiais do projeto.",
+                about_badge.empty() ? nullptr : about_badge.c_str())) {
+            ImGui::OpenPopup("Sobre o MonkeyDisk");
         }
         ImGui::Spacing();
 
@@ -852,6 +924,250 @@ ModalActions render_modals(ModalsState& st,
                 ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (rem_x - btn_w));
             }
             if (ImGui::Button("Fechar", ImVec2(btn_w, 0.0f))) {
+                ImGui::CloseCurrentPopup();
+            }
+
+            ImGui::EndPopup();
+        }
+
+        // Nested About modal (opened directly from Settings -> Sobre o MonkeyDisk)
+        ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+        ImGui::SetNextWindowSize(ImVec2(480.0f, 0.0f), ImGuiCond_Always);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowTitleAlign, ImVec2(0.5f, 0.5f));
+        bool about_open = ImGui::BeginPopupModal("Sobre o MonkeyDisk", nullptr,
+                                                 ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysAutoResize);
+        ImGui::PopStyleVar();
+        if (about_open) {
+            const UpdateInfo upd = updater.snapshot();
+            const std::string cur_ver = !upd.current_version.empty()
+                                            ? upd.current_version
+                                            : SemVer::current().to_vstring();
+            const char* renderer_label = (renderer_name && renderer_name[0] != '\0') ? renderer_name : "DX11";
+
+            // -----------------------------------------------------------------
+            // Bloco A — Identidade e Ambiente
+            // -----------------------------------------------------------------
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, ThemeColors::bg_card);
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 10.0f));
+            if (ImGui::BeginChild("##AboutIdentityCard", ImVec2(0.0f, 0.0f),
+                                  ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY,
+                                  ImGuiWindowFlags_NoScrollbar)) {
+                const ImVec2 row_screen = ImGui::GetCursorScreenPos();
+                const float  row_avail_w = ImGui::GetContentRegionAvail().x;
+                const float  row_start_y = ImGui::GetCursorPosY();
+
+                ImGui::PushFont(brand_font);
+                ImGui::TextColored(ThemeColors::accent_amber, "MonkeyDisk");
+                const float brand_h = ImGui::GetTextLineHeight();
+                ImGui::PopFont();
+
+                ImGui::SameLine(0.0f, 8.0f);
+                ImGui::PushFont(title_font);
+                const float ver_h = ImGui::GetTextLineHeight();
+                ImGui::SetCursorPosY(row_start_y + std::max(0.0f, (brand_h - ver_h) * 0.65f));
+                ImGui::TextColored(ThemeColors::text_primary, "%s", cur_ver.c_str());
+                ImGui::PopFont();
+
+                // Right-aligned generation / codename pill
+                {
+                    char gen_buf[64];
+                    std::snprintf(gen_buf, sizeof(gen_buf), "Geração %s", kAppCodename);
+                    const float pill_fs = desc_font->FontSize;
+                    const ImVec2 txt_px = desc_font->CalcTextSizeA(pill_fs, FLT_MAX, 0.0f, gen_buf);
+                    const float pad_x = 8.0f;
+                    const float pad_y = 2.5f;
+                    const float pill_w = std::ceil(txt_px.x + pad_x * 2.0f);
+                    const float pill_h = std::ceil(txt_px.y + pad_y * 2.0f);
+                    const ImVec2 pp0(row_screen.x + row_avail_w - pill_w,
+                                     row_screen.y + std::max(0.0f, (brand_h - pill_h) * 0.5f));
+                    const ImVec2 pp1(pp0.x + pill_w, pp0.y + pill_h);
+                    ImDrawList* dl = ImGui::GetWindowDrawList();
+                    const ImU32 pill_bg = lt_pick(IM_COL32(16, 56, 76, 225), IM_COL32(224, 242, 254, 255));
+                    const ImU32 pill_bd = lt_pick(IM_COL32(56, 189, 248, 175), IM_COL32(3, 105, 161, 155));
+                    dl->AddRectFilled(pp0, pp1, pill_bg, 4.0f);
+                    dl->AddRect(pp0, pp1, pill_bd, 4.0f, 0, 1.0f);
+                    dl->AddText(desc_font, pill_fs,
+                                ImVec2(pp0.x + pad_x, pp0.y + pad_y),
+                                ImGui::GetColorU32(ThemeColors::accent_cyan),
+                                gen_buf);
+                }
+
+                ImGui::SetCursorPosY(row_start_y + brand_h + 3.0f);
+                ImGui::PushFont(desc_font);
+                ImGui::PushStyleColor(ImGuiCol_Text, ThemeColors::text_muted);
+                ImGui::TextWrapped("Ferramenta portátil de diagnóstico avançado para SSDs SATA e NVMe.");
+                ImGui::PopStyleColor();
+                ImGui::PopFont();
+
+                ImGui::Spacing();
+                ImGui::Separator();
+                ImGui::Spacing();
+
+                ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(4.0f, 2.5f));
+                if (ImGui::BeginTable("##AboutMetaTable", 2, ImGuiTableFlags_None)) {
+                    ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 132.0f);
+                    ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+
+                    auto meta_row = [](const char* label, const char* value) {
+                        ImGui::TableNextRow();
+                        ImGui::TableNextColumn();
+                        ImGui::TextColored(ThemeColors::text_muted, "%s", label);
+                        ImGui::TableNextColumn();
+                        ImGui::TextWrapped("%s", value);
+                    };
+
+                    meta_row("Licença:",            "GNU GPL-3.0 (Código Aberto)");
+                    meta_row("Modo:",               "100% Portátil (sem instalação / sem .ini)");
+                    meta_row("Renderização ativa:", renderer_label);
+
+                    ImGui::EndTable();
+                }
+                ImGui::PopStyleVar();
+            }
+            ImGui::EndChild();
+            ImGui::PopStyleVar();
+            ImGui::PopStyleColor();
+
+            // -----------------------------------------------------------------
+            // Bloco B — Atualizações (Verificação Manual)
+            // -----------------------------------------------------------------
+            ImGui::Spacing();
+            ImGui::PushFont(title_font);
+            ImGui::TextColored(ThemeColors::accent_cyan, "ATUALIZAÇÕES");
+            ImGui::PopFont();
+
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, ThemeColors::bg_card);
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 10.0f));
+            if (ImGui::BeginChild("##AboutUpdateCard", ImVec2(0.0f, 0.0f),
+                                  ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY,
+                                  ImGuiWindowFlags_NoScrollbar)) {
+                switch (upd.status) {
+                    case UpdateStatus::Idle: {
+                        ImGui::TextWrapped("Versão instalada: %s", cur_ver.c_str());
+                        ImGui::Spacing();
+                        if (ImGui::Button("Verificar atualizações", ImVec2(175.0f, 28.0f))) {
+                            updater.start_check();
+                        }
+                        if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                        break;
+                    }
+                    case UpdateStatus::Checking: {
+                        const int phase = static_cast<int>(ImGui::GetTime() * 2.5) % 3;
+                        const char* dots = (phase == 0) ? "." : (phase == 1 ? ".." : "...");
+                        ImGui::PushStyleColor(ImGuiCol_Text, ThemeColors::accent_cyan);
+                        ImGui::TextWrapped("Consultando repositório oficial no GitHub%s", dots);
+                        ImGui::PopStyleColor();
+                        ImGui::Spacing();
+                        ImGui::BeginDisabled(true);
+                        ImGui::Button("Verificando...", ImVec2(175.0f, 28.0f));
+                        ImGui::EndDisabled();
+                        break;
+                    }
+                    case UpdateStatus::UpToDate: {
+                        ImGui::PushStyleColor(ImGuiCol_Text, ThemeColors::accent_green);
+                        ImGui::TextWrapped("Você já está usando a versão mais recente (%s).", cur_ver.c_str());
+                        ImGui::PopStyleColor();
+                        ImGui::Spacing();
+                        if (ImGui::Button("Verificar novamente", ImVec2(175.0f, 28.0f))) {
+                            updater.start_check();
+                        }
+                        if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                        break;
+                    }
+                    case UpdateStatus::UpdateAvailable: {
+                        const std::string latest_lbl = !upd.latest_version.empty()
+                                                           ? upd.latest_version
+                                                           : std::string("nova versão");
+                        ImGui::PushStyleColor(ImGuiCol_Text, ThemeColors::accent_amber);
+                        ImGui::TextWrapped("Nova versão disponível: %s", latest_lbl.c_str());
+                        ImGui::PopStyleColor();
+                        ImGui::Spacing();
+
+                        ImGui::PushStyleColor(ImGuiCol_Button,        lt_bg(ImVec4(0.11f, 0.56f, 0.30f, 1.0f)));
+                        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, lt_bg(ImVec4(0.15f, 0.68f, 0.37f, 1.0f)));
+                        ImGui::PushStyleColor(ImGuiCol_ButtonActive,  lt_bg(ImVec4(0.09f, 0.48f, 0.25f, 1.0f)));
+                        ImGui::PushStyleColor(ImGuiCol_Border,        lt_bd(ImVec4(0.15f, 0.72f, 0.38f, 0.90f)));
+                        if (ImGui::Button("Baixar no GitHub", ImVec2(165.0f, 28.0f))) {
+                            const std::string target_url = is_trusted_release_url(upd.release_url)
+                                                               ? upd.release_url
+                                                               : std::string(kLatestReleaseUrl);
+                            open_external_url(target_url);
+                        }
+                        if (ImGui::IsItemHovered()) {
+                            ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                            ImGui::SetTooltip("Abrir página oficial da Release no navegador padrão.");
+                        }
+                        ImGui::PopStyleColor(4);
+
+                        ImGui::SameLine(0.0f, 8.0f);
+                        if (ImGui::Button("Verificar novamente", ImVec2(165.0f, 28.0f))) {
+                            updater.start_check();
+                        }
+                        if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                        break;
+                    }
+                    case UpdateStatus::Error: {
+                        const ImVec4 soft_warn = lt_pick(ImVec4(0.86f, 0.72f, 0.44f, 1.0f),
+                                                         ImVec4(0.57f, 0.36f, 0.08f, 1.0f));
+                        ImGui::PushStyleColor(ImGuiCol_Text, soft_warn);
+                        ImGui::TextWrapped("Não foi possível verificar agora (sem internet ou GitHub inacessível).");
+                        ImGui::PopStyleColor();
+                        ImGui::Spacing();
+                        if (ImGui::Button("Tentar novamente", ImVec2(175.0f, 28.0f))) {
+                            updater.start_check();
+                        }
+                        if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                        break;
+                    }
+                }
+            }
+            ImGui::EndChild();
+            ImGui::PopStyleVar();
+            ImGui::PopStyleColor();
+
+            // -----------------------------------------------------------------
+            // Bloco C — Links Oficiais do Projeto
+            // -----------------------------------------------------------------
+            ImGui::Spacing();
+            ImGui::PushFont(title_font);
+            ImGui::TextColored(ThemeColors::accent_cyan, "LINKS OFICIAIS DO PROJETO");
+            ImGui::PopFont();
+
+            {
+                const float gap_x  = 8.0f;
+                const float link_w = std::floor((ImGui::GetContentRegionAvail().x - gap_x) * 0.5f);
+                const float link_h = 28.0f;
+
+                auto link_btn = [&](const char* label, const char* url) {
+                    if (ImGui::Button(label, ImVec2(link_w, link_h))) {
+                        open_external_url(url);
+                    }
+                    if (ImGui::IsItemHovered()) {
+                        ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                        ImGui::SetTooltip("%s", url);
+                    }
+                };
+
+                link_btn("Repositório no GitHub",           kRepoUrl);
+                ImGui::SameLine(0.0f, gap_x);
+                link_btn("Releases / Downloads",            kReleasesUrl);
+
+                link_btn("Relatar Problema (Issues)",       kIssuesUrl);
+                ImGui::SameLine(0.0f, gap_x);
+                link_btn("Instagram (@pedroinfonotebooks)", kInstagramUrl);
+            }
+
+            // -----------------------------------------------------------------
+            // Rodapé
+            // -----------------------------------------------------------------
+            ImGui::Spacing();
+            ImGui::Separator();
+            ImGui::Spacing();
+            float rem_x = ImGui::GetContentRegionAvail().x;
+            if (rem_x > close_w) {
+                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (rem_x - close_w));
+            }
+            if (ImGui::Button("Fechar", ImVec2(close_w, 0.0f))) {
                 ImGui::CloseCurrentPopup();
             }
 
