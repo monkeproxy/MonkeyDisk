@@ -603,7 +603,8 @@ ModalActions render_modals(ModalsState& st,
                     ImGui::Text("Modelo: %s", disk->model.c_str());
                     ImGui::Text("Serial: %s", disk->serial.c_str());
                     ImGui::Text("Firmware: %s", disk->firmware.c_str());
-                    ImGui::Text("Interface: %s (%s)", interface_kind_label(disk->interface_kind), disk->bus_detail.c_str());
+                    ImGui::Text("Especificação: %s", disk->native_spec_summary().c_str());
+                    ImGui::Text("Interface: %s", disk->active_interface_summary().c_str());
                     ImGui::Text("Capacidade: %s (%llu LBAs de %u bytes)",
                                 format_bytes(disk->total_bytes).c_str(),
                                 static_cast<unsigned long long>(disk->total_lbas), disk->sector_size);

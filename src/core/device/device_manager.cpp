@@ -5,9 +5,15 @@
 #endif
 #include <windows.h>
 #include <winioctl.h>
+#include <ntddscsi.h>
+#include <devpropdef.h>
+#include <usbioctl.h>
+#include <usbspec.h>
 #include <algorithm>
 #include <cctype>
+#include <cstddef>
 #include <cstring>
+#include <cwctype>
 #include <map>
 #include <set>
 
@@ -157,6 +163,660 @@ bool probe_nvme_protocol_on_handle(HANDLE h) {
     return ok != FALSE;
 }
 
+// =============================================================================
+// User-mode Hardware Interface Probing (PCIe / USB4-TB / USB Hub / SATA IDENTIFY)
+// Dynamically loads cfgmgr32.dll to preserve the exact 9 static Windows DLLs.
+// =============================================================================
+
+using DevInst   = DWORD;
+using ConfigRet = DWORD;
+
+constexpr ConfigRet kCrSuccess                         = 0x00000000;
+constexpr ULONG     kCmGetDeviceInterfaceListPresent   = 0x00000000;
+constexpr ULONG     kCmLocateDevNodeNormal             = 0x00000000;
+
+constexpr GUID kGuidDevInterfaceDisk = {
+    0x53f56307, 0xb6bf, 0x11d0, {0x94, 0xf2, 0x00, 0xa0, 0xc9, 0x1e, 0xfb, 0x8b}
+};
+constexpr GUID kGuidDevInterfaceUsbHub = {
+    0xf18a0e88, 0xc30c, 0x11d0, {0x88, 0x15, 0x00, 0xa0, 0xc9, 0x06, 0xbe, 0xd8}
+};
+
+constexpr DEVPROPKEY kDevpkeyDeviceDesc = {
+    {0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 2
+};
+constexpr DEVPROPKEY kDevpkeyDeviceHardwareIds = {
+    {0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 3
+};
+constexpr DEVPROPKEY kDevpkeyDeviceCompatibleIds = {
+    {0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 4
+};
+constexpr DEVPROPKEY kDevpkeyDeviceService = {
+    {0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 6
+};
+constexpr DEVPROPKEY kDevpkeyDeviceFriendlyName = {
+    {0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 14
+};
+constexpr DEVPROPKEY kDevpkeyDeviceEnumeratorName = {
+    {0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 24
+};
+constexpr DEVPROPKEY kDevpkeyDeviceAddress = {
+    {0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 30
+};
+constexpr DEVPROPKEY kDevpkeyDeviceInstanceId = {
+    {0x78c34fc8, 0x104a, 0x4aca, {0x9e, 0xa4, 0x52, 0x4d, 0x52, 0x99, 0x6e, 0x57}}, 256
+};
+constexpr DEVPROPKEY kDevpkeyDevicePowerRelations = {
+    {0x4340a6c5, 0x93fa, 0x4706, {0x97, 0x2c, 0x7b, 0x64, 0x80, 0x08, 0xa5, 0xa7}}, 6
+};
+constexpr DEVPROPKEY kDevpkeyPciBaseClass = {
+    {0x3ab22e31, 0x8264, 0x4b4e, {0x9a, 0xf5, 0xa8, 0xd2, 0xd8, 0xe3, 0x3e, 0x62}}, 3
+};
+constexpr DEVPROPKEY kDevpkeyPciSubClass = {
+    {0x3ab22e31, 0x8264, 0x4b4e, {0x9a, 0xf5, 0xa8, 0xd2, 0xd8, 0xe3, 0x3e, 0x62}}, 4
+};
+constexpr DEVPROPKEY kDevpkeyPciCurrentLinkSpeed = {
+    {0x3ab22e31, 0x8264, 0x4b4e, {0x9a, 0xf5, 0xa8, 0xd2, 0xd8, 0xe3, 0x3e, 0x62}}, 9
+};
+constexpr DEVPROPKEY kDevpkeyPciCurrentLinkWidth = {
+    {0x3ab22e31, 0x8264, 0x4b4e, {0x9a, 0xf5, 0xa8, 0xd2, 0xd8, 0xe3, 0x3e, 0x62}}, 10
+};
+constexpr DEVPROPKEY kDevpkeyPciMaxLinkSpeed = {
+    {0x3ab22e31, 0x8264, 0x4b4e, {0x9a, 0xf5, 0xa8, 0xd2, 0xd8, 0xe3, 0x3e, 0x62}}, 11
+};
+constexpr DEVPROPKEY kDevpkeyPciMaxLinkWidth = {
+    {0x3ab22e31, 0x8264, 0x4b4e, {0x9a, 0xf5, 0xa8, 0xd2, 0xd8, 0xe3, 0x3e, 0x62}}, 12
+};
+
+struct CfgMgrApi {
+    using FnGetIfaceListSizeW = ConfigRet(WINAPI*)(PULONG, LPGUID, LPWSTR, ULONG);
+    using FnGetIfaceListW     = ConfigRet(WINAPI*)(LPGUID, LPWSTR, LPWSTR, ULONG, ULONG);
+    using FnGetIfacePropW     = ConfigRet(WINAPI*)(LPCWSTR, const DEVPROPKEY*, DEVPROPTYPE*, PBYTE, PULONG, ULONG);
+    using FnLocateDevNodeW    = ConfigRet(WINAPI*)(DevInst*, LPWSTR, ULONG);
+    using FnGetParent         = ConfigRet(WINAPI*)(DevInst*, DevInst, ULONG);
+    using FnGetDevNodePropW   = ConfigRet(WINAPI*)(DevInst, const DEVPROPKEY*, DEVPROPTYPE*, PBYTE, PULONG, ULONG);
+    using FnGetDeviceIdW      = ConfigRet(WINAPI*)(DevInst, LPWSTR, ULONG, ULONG);
+
+    HMODULE             mod                = nullptr;
+    FnGetIfaceListSizeW get_iface_size     = nullptr;
+    FnGetIfaceListW     get_iface_list     = nullptr;
+    FnGetIfacePropW     get_iface_prop     = nullptr;
+    FnLocateDevNodeW    locate_devnode     = nullptr;
+    FnGetParent         get_parent         = nullptr;
+    FnGetDevNodePropW   get_devnode_prop   = nullptr;
+    FnGetDeviceIdW      get_device_id      = nullptr;
+
+    template <typename Fn>
+    static Fn load_proc(HMODULE m, const char* name) {
+        return reinterpret_cast<Fn>(reinterpret_cast<void*>(GetProcAddress(m, name)));
+    }
+
+    CfgMgrApi() {
+        mod = LoadLibraryW(L"cfgmgr32.dll");
+        if (!mod) return;
+        get_iface_size   = load_proc<FnGetIfaceListSizeW>(mod, "CM_Get_Device_Interface_List_SizeW");
+        get_iface_list   = load_proc<FnGetIfaceListW>(mod, "CM_Get_Device_Interface_ListW");
+        get_iface_prop   = load_proc<FnGetIfacePropW>(mod, "CM_Get_Device_Interface_PropertyW");
+        locate_devnode   = load_proc<FnLocateDevNodeW>(mod, "CM_Locate_DevNodeW");
+        get_parent       = load_proc<FnGetParent>(mod, "CM_Get_Parent");
+        get_devnode_prop = load_proc<FnGetDevNodePropW>(mod, "CM_Get_DevNode_PropertyW");
+        get_device_id    = load_proc<FnGetDeviceIdW>(mod, "CM_Get_Device_IDW");
+    }
+
+    bool available() const {
+        return mod && get_iface_size && get_iface_list && get_iface_prop &&
+               locate_devnode && get_parent && get_devnode_prop && get_device_id;
+    }
+
+    bool get_devnode_u32(DevInst dev, const DEVPROPKEY& key, uint32_t& out) const {
+        DEVPROPTYPE ptype = 0;
+        uint8_t buf[8] = {};
+        ULONG sz = sizeof(buf);
+        if (get_devnode_prop(dev, &key, &ptype, buf, &sz, 0) != kCrSuccess) return false;
+        if (ptype == DEVPROP_TYPE_UINT32 && sz >= sizeof(uint32_t)) {
+            std::memcpy(&out, buf, sizeof(uint32_t));
+            return true;
+        }
+        if (ptype == DEVPROP_TYPE_BYTE && sz >= 1) {
+            out = buf[0];
+            return true;
+        }
+        return false;
+    }
+
+    std::string get_devnode_text_lower(DevInst dev, const DEVPROPKEY& key) const {
+        DEVPROPTYPE ptype = 0;
+        ULONG sz = 0;
+        get_devnode_prop(dev, &key, &ptype, nullptr, &sz, 0);
+        if (sz < sizeof(wchar_t) || sz > 65536) return {};
+
+        std::vector<uint8_t> raw(sz + sizeof(wchar_t), 0);
+        if (get_devnode_prop(dev, &key, &ptype, raw.data(), &sz, 0) != kCrSuccess) return {};
+
+        const wchar_t* wptr = reinterpret_cast<const wchar_t*>(raw.data());
+        size_t wlen = sz / sizeof(wchar_t);
+
+        if (ptype == DEVPROP_TYPE_STRING) {
+            size_t len = 0;
+            while (len < wlen && wptr[len] != L'\0') ++len;
+            return to_lower_ascii(wide_to_utf8(std::wstring(wptr, len)));
+        }
+        if (ptype == DEVPROP_TYPE_STRING_LIST) {
+            std::wstring joined;
+            size_t i = 0;
+            while (i < wlen && wptr[i] != L'\0') {
+                size_t start = i;
+                while (i < wlen && wptr[i] != L'\0') ++i;
+                if (!joined.empty()) joined += L' ';
+                joined.append(wptr + start, i - start);
+                ++i;
+            }
+            return to_lower_ascii(wide_to_utf8(joined));
+        }
+        return {};
+    }
+
+    std::wstring get_device_id_w(DevInst dev) const {
+        wchar_t buf[512] = {};
+        if (get_device_id(dev, buf, 512, 0) != kCrSuccess) return {};
+        return std::wstring(buf);
+    }
+
+    std::wstring get_first_interface_path(const GUID& iface_guid, const std::wstring& dev_inst_id) const {
+        if (dev_inst_id.empty()) return {};
+        GUID g = iface_guid;
+        std::wstring inst_mut = dev_inst_id;
+        ULONG chars = 0;
+        if (get_iface_size(&chars, &g, inst_mut.data(), kCmGetDeviceInterfaceListPresent) != kCrSuccess || chars <= 1) {
+            return {};
+        }
+        std::vector<wchar_t> list(chars + 2, L'\0');
+        if (get_iface_list(&g, inst_mut.data(), list.data(), chars, kCmGetDeviceInterfaceListPresent) != kCrSuccess) {
+            return {};
+        }
+        if (list[0] == L'\0') return {};
+        return std::wstring(list.data());
+    }
+
+    std::map<int, std::wstring> map_physical_disks_to_instance_ids() const {
+        std::map<int, std::wstring> out;
+        if (!available()) return out;
+
+        GUID g = kGuidDevInterfaceDisk;
+        ULONG chars = 0;
+        if (get_iface_size(&chars, &g, nullptr, kCmGetDeviceInterfaceListPresent) != kCrSuccess || chars <= 1) {
+            return out;
+        }
+        std::vector<wchar_t> list(chars + 2, L'\0');
+        if (get_iface_list(&g, nullptr, list.data(), chars, kCmGetDeviceInterfaceListPresent) != kCrSuccess) {
+            return out;
+        }
+
+        for (const wchar_t* p = list.data(); *p != L'\0'; p += wcslen(p) + 1) {
+            HANDLE h = CreateFileW(p, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+            if (h == INVALID_HANDLE_VALUE) continue;
+
+            STORAGE_DEVICE_NUMBER sdn{};
+            DWORD ret = 0;
+            bool got_num = DeviceIoControl(h, IOCTL_STORAGE_GET_DEVICE_NUMBER, nullptr, 0,
+                                           &sdn, sizeof(sdn), &ret, nullptr) != FALSE;
+            CloseHandle(h);
+            if (!got_num || sdn.DeviceType != FILE_DEVICE_DISK) continue;
+
+            DEVPROPTYPE ptype = 0;
+            ULONG sz = 0;
+            get_iface_prop(p, &kDevpkeyDeviceInstanceId, &ptype, nullptr, &sz, 0);
+            if (sz < sizeof(wchar_t) || sz > 4096) continue;
+
+            std::vector<uint8_t> ibuf(sz + sizeof(wchar_t), 0);
+            if (get_iface_prop(p, &kDevpkeyDeviceInstanceId, &ptype, ibuf.data(), &sz, 0) == kCrSuccess &&
+                ptype == DEVPROP_TYPE_STRING) {
+                const wchar_t* inst = reinterpret_cast<const wchar_t*>(ibuf.data());
+                if (inst[0] != L'\0') {
+                    out[static_cast<int>(sdn.DeviceNumber)] = std::wstring(inst);
+                }
+            }
+        }
+        return out;
+    }
+};
+
+const CfgMgrApi& get_cfgmgr_api() {
+    static CfgMgrApi api;
+    return api;
+}
+
+bool is_known_tbt_usb4_pci_id(const std::string& id_low) {
+    // ASMedia ASM2464PD USB4 NVMe controller/bridge
+    if (id_low.find("ven_1b21&dev_2464") != std::string::npos) return true;
+    // Intel Thunderbolt 3/4 / USB4 controllers & PCIe Root Ports
+    if (id_low.find("ven_8086&dev_") != std::string::npos) {
+        static constexpr const char* kIntelTbtDevs[] = {
+            "dev_15bf", "dev_15c0", "dev_15d3", "dev_15da", "dev_15e7", "dev_15e8", // Alpine Ridge
+            "dev_15ea", "dev_15eb", "dev_15ef", "dev_15f0",                         // Titan Ridge
+            "dev_1136", "dev_1137", "dev_1138",                                     // Maple Ridge
+            "dev_0b26", "dev_0b27",                                                 // Goshen Ridge
+            "dev_5780", "dev_5781", "dev_5782", "dev_5783", "dev_5784", "dev_5785", "dev_5786", // Barlow Ridge
+            "dev_9a23", "dev_9a25", "dev_9a27", "dev_9a29",                         // TGL TBT PCIe RP
+            "dev_461f", "dev_462f", "dev_463f", "dev_466e",                         // ADL TBT PCIe RP
+            "dev_a71f", "dev_a72f", "dev_a73f", "dev_a76e",                         // RPL TBT PCIe RP
+            "dev_7ec4", "dev_7ec5", "dev_7ec6", "dev_7ec7"                          // MTL TBT PCIe RP
+        };
+        for (const char* pat : kIntelTbtDevs) {
+            if (id_low.find(pat) != std::string::npos) return true;
+        }
+    }
+    return false;
+}
+
+void probe_nvme_pcie_and_tunnel(const CfgMgrApi& cm, const std::wstring& disk_inst_id, DiskInfo& info) {
+    if (!cm.available() || disk_inst_id.empty()) return;
+
+    std::wstring inst_mut = disk_inst_id;
+    DevInst cur = 0;
+    if (cm.locate_devnode(&cur, inst_mut.data(), kCmLocateDevNodeNormal) != kCrSuccess) return;
+
+    bool found_nvme_pci = false;
+    for (int hop = 0; hop < 16; ++hop) {
+        DevInst parent = 0;
+        if (cm.get_parent(&parent, cur, 0) != kCrSuccess || parent == 0 || parent == cur) break;
+        cur = parent;
+
+        std::string dev_id    = to_lower_ascii(wide_to_utf8(cm.get_device_id_w(cur)));
+        std::string enumer    = cm.get_devnode_text_lower(cur, kDevpkeyDeviceEnumeratorName);
+        std::string service   = cm.get_devnode_text_lower(cur, kDevpkeyDeviceService);
+        std::string desc      = cm.get_devnode_text_lower(cur, kDevpkeyDeviceDesc);
+        std::string friendly  = cm.get_devnode_text_lower(cur, kDevpkeyDeviceFriendlyName);
+        std::string hw_ids    = cm.get_devnode_text_lower(cur, kDevpkeyDeviceHardwareIds);
+        std::string compat    = cm.get_devnode_text_lower(cur, kDevpkeyDeviceCompatibleIds);
+        std::string pwr_rels  = cm.get_devnode_text_lower(cur, kDevpkeyDevicePowerRelations);
+
+        // 1. Read PCIe link properties strictly from the NVMe SSD's own PCIe endpoint
+        if (!found_nvme_pci && (enumer == "pci" || dev_id.rfind("pci\\", 0) == 0)) {
+            uint32_t base_cls = 0, sub_cls = 0;
+            bool has_cls = cm.get_devnode_u32(cur, kDevpkeyPciBaseClass, base_cls) &&
+                           cm.get_devnode_u32(cur, kDevpkeyPciSubClass, sub_cls);
+
+            bool is_nvme_endpoint = false;
+            if (has_cls) {
+                // PCI Class 01h (Mass Storage), SubClass 08h (NVM Express)
+                is_nvme_endpoint = (base_cls == 0x01 && sub_cls == 0x08);
+            } else {
+                bool is_cc_nvme = (hw_ids.find("cc_0108") != std::string::npos) ||
+                                  (compat.find("cc_0108") != std::string::npos);
+                bool is_non_nvme_cc = (hw_ids.find("cc_0604") != std::string::npos) ||
+                                      (hw_ids.find("cc_0c03") != std::string::npos) ||
+                                      (hw_ids.find("cc_0106") != std::string::npos) ||
+                                      (hw_ids.find("cc_0104") != std::string::npos);
+                is_nvme_endpoint = is_cc_nvme || (!is_non_nvme_cc && service.find("nvme") != std::string::npos);
+            }
+
+            if (is_nvme_endpoint) {
+                uint32_t max_spd = 0, max_wid = 0, cur_spd = 0, cur_wid = 0;
+                if (cm.get_devnode_u32(cur, kDevpkeyPciMaxLinkSpeed, max_spd) && max_spd >= 1 && max_spd <= 6) {
+                    info.pcie_max_gen = static_cast<uint8_t>(max_spd);
+                }
+                if (cm.get_devnode_u32(cur, kDevpkeyPciMaxLinkWidth, max_wid) && max_wid >= 1 && max_wid <= 32) {
+                    info.pcie_max_lanes = static_cast<uint8_t>(max_wid);
+                }
+                if (cm.get_devnode_u32(cur, kDevpkeyPciCurrentLinkSpeed, cur_spd) && cur_spd >= 1 && cur_spd <= 6) {
+                    info.pcie_cur_gen = static_cast<uint8_t>(cur_spd);
+                }
+                if (cm.get_devnode_u32(cur, kDevpkeyPciCurrentLinkWidth, cur_wid) && cur_wid >= 1 && cur_wid <= 32) {
+                    info.pcie_cur_lanes = static_cast<uint8_t>(cur_wid);
+                }
+                found_nvme_pci = true;
+            }
+        }
+
+        // 2. Detect USB4 Host Router / Thunderbolt PCIe tunneling anywhere in the ancestor chain
+        if (!info.is_usb4_thunderbolt) {
+            bool usb4_tbt =
+                (enumer == "usb4") ||
+                (dev_id.rfind("usb4\\", 0) == 0) ||
+                (service.find("usb4") != std::string::npos) ||
+                (service == "nhi") ||
+                (service == "tbtsvc") ||
+                (desc.find("thunderbolt") != std::string::npos) ||
+                (desc.find("usb4") != std::string::npos) ||
+                (desc.find("usb 4") != std::string::npos) ||
+                (friendly.find("thunderbolt") != std::string::npos) ||
+                (friendly.find("usb4") != std::string::npos) ||
+                (hw_ids.find("cc_0c0340") != std::string::npos) ||
+                (compat.find("cc_0c0340") != std::string::npos) ||
+                (pwr_rels.find("usb4\\") != std::string::npos) ||
+                (pwr_rels.find("thunderbolt") != std::string::npos) ||
+                is_known_tbt_usb4_pci_id(dev_id) ||
+                is_known_tbt_usb4_pci_id(hw_ids);
+            if (usb4_tbt) {
+                info.is_usb4_thunderbolt = true;
+            }
+        }
+    }
+}
+
+// Queries the USB BOS SuperSpeedPlus Capability Descriptor (0x0A) to distinguish 10 Gbps vs 20 Gbps
+bool usb_bos_indicates_20gbps(HANDLE hub_h, ULONG port_num, uint16_t bcd_usb) {
+    constexpr size_t kBosMax = 512;
+    const size_t data_off = offsetof(USB_DESCRIPTOR_REQUEST, Data);
+    std::vector<uint8_t> buf(data_off + kBosMax, 0);
+
+    auto* req = reinterpret_cast<USB_DESCRIPTOR_REQUEST*>(buf.data());
+    req->ConnectionIndex = port_num;
+    req->SetupPacket.bmRequest = 0x80; // Device-to-host, Standard, Device
+    req->SetupPacket.bRequest  = 0x06; // GET_DESCRIPTOR
+    req->SetupPacket.wValue    = static_cast<USHORT>((USB_BOS_DESCRIPTOR_TYPE << 8) | 0);
+    req->SetupPacket.wIndex    = 0;
+    req->SetupPacket.wLength   = static_cast<USHORT>(kBosMax);
+
+    DWORD ret = 0;
+    if (!DeviceIoControl(hub_h, IOCTL_USB_GET_DESCRIPTOR_FROM_NODE_CONNECTION,
+                         buf.data(), static_cast<DWORD>(buf.size()),
+                         buf.data(), static_cast<DWORD>(buf.size()),
+                         &ret, nullptr)) {
+        return false;
+    }
+    if (ret < data_off + sizeof(USB_BOS_DESCRIPTOR)) return false;
+
+    const uint8_t* bos_raw = buf.data() + data_off;
+    const size_t avail = ret - data_off;
+    const auto* bos = reinterpret_cast<const USB_BOS_DESCRIPTOR*>(bos_raw);
+    if (bos->bDescriptorType != USB_BOS_DESCRIPTOR_TYPE || bos->bLength < sizeof(USB_BOS_DESCRIPTOR)) {
+        return false;
+    }
+    const size_t total_len = std::min<size_t>(avail, bos->wTotalLength);
+
+    size_t pos = bos->bLength;
+    while (pos + 3 <= total_len) {
+        uint8_t cap_len  = bos_raw[pos];
+        uint8_t cap_type = bos_raw[pos + 1];
+        uint8_t dev_cap  = bos_raw[pos + 2];
+        if (cap_len < 3 || pos + cap_len > total_len) break;
+
+        if (cap_type == 0x10 && dev_cap == USB_DEVICE_CAPABILITY_SUPERSPEEDPLUS_USB) {
+            const size_t ssa_base = offsetof(USB_DEVICE_CAPABILITY_SUPERSPEEDPLUS_USB_DESCRIPTOR, bmSublinkSpeedAttr);
+            if (cap_len < ssa_base + sizeof(USB_DEVICE_CAPABILITY_SUPERSPEEDPLUS_SPEED)) {
+                pos += cap_len;
+                continue;
+            }
+            const auto* ssp = reinterpret_cast<const USB_DEVICE_CAPABILITY_SUPERSPEEDPLUS_USB_DESCRIPTOR*>(bos_raw + pos);
+            const size_t max_entries = (cap_len - ssa_base) / sizeof(USB_DEVICE_CAPABILITY_SUPERSPEEDPLUS_SPEED);
+            const size_t attr_count  = std::min<size_t>(static_cast<size_t>(ssp->bmAttributes.SublinkSpeedAttrCount) + 1, max_entries);
+
+            bool has_explicit_20g = false;
+            bool has_10g_ssp      = false;
+            bool has_10g_asym     = false;
+            int  ssp_10g_rx_cnt   = 0;
+
+            for (size_t i = 0; i < attr_count; ++i) {
+                const auto& a = ssp->bmSublinkSpeedAttr[i];
+                double mult = 1e-9;
+                if (a.LaneSpeedExponent == USB_DEVICE_CAPABILITY_SUPERSPEEDPLUS_SPEED_LSE_GBPS)      mult = 1.0;
+                else if (a.LaneSpeedExponent == USB_DEVICE_CAPABILITY_SUPERSPEEDPLUS_SPEED_LSE_MBPS) mult = 1e-3;
+                else if (a.LaneSpeedExponent == USB_DEVICE_CAPABILITY_SUPERSPEEDPLUS_SPEED_LSE_KBPS) mult = 1e-6;
+                double lane_gbps = static_cast<double>(a.LaneSpeedMantissa) * mult;
+
+                if (lane_gbps >= 19.5) {
+                    has_explicit_20g = true;
+                }
+                if (a.LinkProtocol == USB_DEVICE_CAPABILITY_SUPERSPEEDPLUS_SPEED_PROTOCOL_SSP && lane_gbps >= 9.5) {
+                    has_10g_ssp = true;
+                    if (a.SublinkTypeMode == USB_DEVICE_CAPABILITY_SUPERSPEEDPLUS_SPEED_MODE_ASYMMETRIC) {
+                        has_10g_asym = true;
+                    }
+                    if (a.SublinkTypeDir == USB_DEVICE_CAPABILITY_SUPERSPEEDPLUS_SPEED_DIR_RX) {
+                        ++ssp_10g_rx_cnt;
+                    }
+                }
+            }
+
+            uint16_t min_rx = ssp->wFunctionalitySupport.MinRxLaneCount;
+            uint16_t min_tx = ssp->wFunctionalitySupport.MinTxLaneCount;
+            if (has_explicit_20g) return true;
+            if (bcd_usb >= 0x0320 && has_10g_ssp && (min_rx >= 2 || min_tx >= 2 || has_10g_asym || ssp_10g_rx_cnt >= 2)) {
+                return true;
+            }
+        }
+        pos += cap_len;
+    }
+    return false;
+}
+
+void probe_usb_active_speed(const CfgMgrApi& cm, const std::wstring& disk_inst_id, DiskInfo& info) {
+    if (!cm.available() || disk_inst_id.empty()) return;
+
+    std::wstring inst_mut = disk_inst_id;
+    DevInst cur = 0;
+    if (cm.locate_devnode(&cur, inst_mut.data(), kCmLocateDevNodeNormal) != kCrSuccess) return;
+
+    for (int hop = 0; hop < 12; ++hop) {
+        DevInst parent = 0;
+        if (cm.get_parent(&parent, cur, 0) != kCrSuccess || parent == 0 || parent == cur) break;
+
+        std::wstring parent_id = cm.get_device_id_w(parent);
+        std::wstring hub_path  = cm.get_first_interface_path(kGuidDevInterfaceUsbHub, parent_id);
+        if (!hub_path.empty()) {
+            uint32_t port_num = 0;
+            if (!cm.get_devnode_u32(cur, kDevpkeyDeviceAddress, port_num) || port_num == 0) {
+                cur = parent;
+                continue;
+            }
+
+            HANDLE hub_h = CreateFileW(hub_path.c_str(), GENERIC_WRITE | GENERIC_READ,
+                                       FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+            if (hub_h == INVALID_HANDLE_VALUE) {
+                hub_h = CreateFileW(hub_path.c_str(), GENERIC_WRITE,
+                                    FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+            }
+            if (hub_h == INVALID_HANDLE_VALUE) {
+                hub_h = CreateFileW(hub_path.c_str(), 0,
+                                    FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+            }
+            if (hub_h == INVALID_HANDLE_VALUE) return;
+
+            UsbSpeedClass speed = UsbSpeedClass::Unknown;
+            uint16_t bcd_usb = 0;
+
+            // 1. Query base active connection speed via IOCTL_USB_GET_NODE_CONNECTION_INFORMATION_EX
+            std::vector<uint8_t> ex_buf(2048, 0);
+            auto* ex = reinterpret_cast<USB_NODE_CONNECTION_INFORMATION_EX*>(ex_buf.data());
+            ex->ConnectionIndex = port_num;
+            DWORD ret = 0;
+            if (DeviceIoControl(hub_h, IOCTL_USB_GET_NODE_CONNECTION_INFORMATION_EX,
+                                ex_buf.data(), static_cast<DWORD>(ex_buf.size()),
+                                ex_buf.data(), static_cast<DWORD>(ex_buf.size()),
+                                &ret, nullptr)) {
+                bcd_usb = ex->DeviceDescriptor.bcdUSB;
+                switch (ex->Speed) {
+                    case UsbLowSpeed:
+                    case UsbFullSpeed:  speed = UsbSpeedClass::Usb11;     break;
+                    case UsbHighSpeed:  speed = UsbSpeedClass::Usb20;     break;
+                    case UsbSuperSpeed: speed = UsbSpeedClass::Usb32Gen1; break;
+                    default: break;
+                }
+            }
+
+            // 2. Refine active SuperSpeed / SuperSpeedPlus speed strictly via operating flags in EX_V2
+            USB_NODE_CONNECTION_INFORMATION_EX_V2 v2{};
+            v2.ConnectionIndex = port_num;
+            v2.Length = sizeof(v2);
+            v2.SupportedUsbProtocols.Usb110 = 1;
+            v2.SupportedUsbProtocols.Usb200 = 1;
+            v2.SupportedUsbProtocols.Usb300 = 1;
+            if (DeviceIoControl(hub_h, IOCTL_USB_GET_NODE_CONNECTION_INFORMATION_EX_V2,
+                                &v2, sizeof(v2), &v2, sizeof(v2), &ret, nullptr)) {
+                if (v2.Flags.DeviceIsOperatingAtSuperSpeedPlusOrHigher) {
+                    speed = usb_bos_indicates_20gbps(hub_h, port_num, bcd_usb)
+                                ? UsbSpeedClass::Usb32Gen2x2
+                                : UsbSpeedClass::Usb32Gen2;
+                } else if (v2.Flags.DeviceIsOperatingAtSuperSpeedOrHigher) {
+                    speed = UsbSpeedClass::Usb32Gen1;
+                }
+                // Otherwise keep strictly the lower operating speed (USB 2.0 / USB 1.1) from EX
+            }
+
+            CloseHandle(hub_h);
+            info.usb_active_speed = speed;
+            return;
+        }
+        cur = parent;
+    }
+}
+
+bool parse_sata_identify_words(const uint8_t data[512], DiskInfo& info, bool read_negotiated) {
+    bool any_nonzero = false;
+    bool all_ff = true;
+    for (int i = 0; i < 512; ++i) {
+        if (data[i] != 0x00) any_nonzero = true;
+        if (data[i] != 0xFF) all_ff = false;
+    }
+    if (!any_nonzero || all_ff) return false;
+
+    const uint16_t word76 = static_cast<uint16_t>(data[152]) | (static_cast<uint16_t>(data[153]) << 8);
+    const uint16_t word77 = static_cast<uint16_t>(data[154]) | (static_cast<uint16_t>(data[155]) << 8);
+
+    uint8_t max_gen = 0;
+    if (word76 != 0x0000 && word76 != 0xFFFF) {
+        if (word76 & (1u << 3))      max_gen = 3; // SATA III (6.0 Gb/s)
+        else if (word76 & (1u << 2)) max_gen = 2; // SATA II  (3.0 Gb/s)
+        else if (word76 & (1u << 1)) max_gen = 1; // SATA I   (1.5 Gb/s)
+    }
+    if (max_gen == 0) return false;
+
+    info.sata_max_gen = max_gen;
+    if (read_negotiated && word77 != 0x0000 && word77 != 0xFFFF) {
+        uint8_t cur_gen = static_cast<uint8_t>((word77 >> 1) & 0x07);
+        if (cur_gen >= 1 && cur_gen <= 3 && cur_gen <= max_gen) {
+            info.sata_cur_gen = cur_gen;
+        }
+    }
+    return true;
+}
+
+void probe_sata_identify_link(int disk_number, DiskInfo& info) {
+    const bool is_usb_sata = (info.interface_kind == InterfaceKind::USB_SATA);
+    const bool read_negotiated = !is_usb_sata;
+
+    wchar_t wpath[64];
+    swprintf(wpath, 64, L"\\\\.\\PhysicalDrive%d", disk_number);
+    HANDLE h = CreateFileW(wpath, GENERIC_READ | GENERIC_WRITE,
+                           FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return;
+
+    auto try_ata_pt = [&]() -> bool {
+        struct AtaIdBuf {
+            ATA_PASS_THROUGH_EX header;
+            uint8_t data[512];
+        };
+        AtaIdBuf buf{};
+        buf.header.Length = sizeof(ATA_PASS_THROUGH_EX);
+        buf.header.AtaFlags = ATA_FLAGS_DATA_IN;
+        buf.header.DataTransferLength = 512;
+        buf.header.TimeOutValue = 5;
+        buf.header.DataBufferOffset = offsetof(AtaIdBuf, data);
+        buf.header.CurrentTaskFile[6] = 0xEC; // ATA IDENTIFY DEVICE
+
+        DWORD ret = 0;
+        if (DeviceIoControl(h, IOCTL_ATA_PASS_THROUGH, &buf, sizeof(buf), &buf, sizeof(buf), &ret, nullptr)) {
+            if ((buf.header.CurrentTaskFile[6] & 0x01) == 0) {
+                return parse_sata_identify_words(buf.data, info, read_negotiated);
+            }
+        }
+        return false;
+    };
+
+    auto try_smart_id = [&]() -> bool {
+        SENDCMDINPARAMS in_params{};
+        in_params.cBufferSize = 512;
+        in_params.irDriveRegs.bSectorCountReg  = 1;
+        in_params.irDriveRegs.bSectorNumberReg = 1;
+        in_params.irDriveRegs.bDriveHeadReg    = 0xA0 | ((disk_number & 1) << 4);
+        in_params.irDriveRegs.bCommandReg      = ID_CMD; // 0xEC
+        in_params.bDriveNumber                 = static_cast<BYTE>(disk_number);
+
+        uint8_t out_buf[sizeof(SENDCMDOUTPARAMS) + 512] = {};
+        DWORD ret = 0;
+        if (DeviceIoControl(h, SMART_RCV_DRIVE_DATA, &in_params, sizeof(in_params),
+                            out_buf, sizeof(out_buf), &ret, nullptr)) {
+            const auto* outp = reinterpret_cast<const SENDCMDOUTPARAMS*>(out_buf);
+            return parse_sata_identify_words(outp->bBuffer, info, read_negotiated);
+        }
+        return false;
+    };
+
+    auto try_sat16 = [&]() -> bool {
+        struct ScsiSatIdBuf {
+            SCSI_PASS_THROUGH spt;
+            uint8_t sense[32];
+            uint8_t data[512];
+        };
+        ScsiSatIdBuf sbuf{};
+        sbuf.spt.Length             = sizeof(SCSI_PASS_THROUGH);
+        sbuf.spt.CdbLength          = 16;
+        sbuf.spt.SenseInfoLength    = sizeof(sbuf.sense);
+        sbuf.spt.DataIn             = SCSI_IOCTL_DATA_IN;
+        sbuf.spt.DataTransferLength = 512;
+        sbuf.spt.TimeOutValue       = 5;
+        sbuf.spt.DataBufferOffset   = offsetof(ScsiSatIdBuf, data);
+        sbuf.spt.SenseInfoOffset    = offsetof(ScsiSatIdBuf, sense);
+        sbuf.spt.Cdb[0]  = 0x85;      // SAT ATA PASS-THROUGH (16)
+        sbuf.spt.Cdb[1]  = (4 << 1);  // PIO Data-In
+        sbuf.spt.Cdb[2]  = 0x0E;      // T_DIR=1, BYT_BLOK=1, T_LENGTH=2
+        sbuf.spt.Cdb[6]  = 0x01;      // Sector count = 1
+        sbuf.spt.Cdb[14] = 0xEC;      // ATA IDENTIFY DEVICE
+
+        DWORD ret = 0;
+        if (DeviceIoControl(h, IOCTL_SCSI_PASS_THROUGH, &sbuf, sizeof(sbuf), &sbuf, sizeof(sbuf), &ret, nullptr)) {
+            return parse_sata_identify_words(sbuf.data, info, read_negotiated);
+        }
+        return false;
+    };
+
+    auto try_sat12 = [&]() -> bool {
+        struct ScsiSatIdBuf {
+            SCSI_PASS_THROUGH spt;
+            uint8_t sense[32];
+            uint8_t data[512];
+        };
+        ScsiSatIdBuf sbuf{};
+        sbuf.spt.Length             = sizeof(SCSI_PASS_THROUGH);
+        sbuf.spt.CdbLength          = 12;
+        sbuf.spt.SenseInfoLength    = sizeof(sbuf.sense);
+        sbuf.spt.DataIn             = SCSI_IOCTL_DATA_IN;
+        sbuf.spt.DataTransferLength = 512;
+        sbuf.spt.TimeOutValue       = 5;
+        sbuf.spt.DataBufferOffset   = offsetof(ScsiSatIdBuf, data);
+        sbuf.spt.SenseInfoOffset    = offsetof(ScsiSatIdBuf, sense);
+        sbuf.spt.Cdb[0] = 0xA1;       // SAT ATA PASS-THROUGH (12)
+        sbuf.spt.Cdb[1] = (4 << 1);   // PIO Data-In
+        sbuf.spt.Cdb[2] = 0x0E;       // T_DIR=1, BYT_BLOK=1, T_LENGTH=2
+        sbuf.spt.Cdb[4] = 0x01;       // Sector count = 1
+        sbuf.spt.Cdb[9] = 0xEC;       // ATA IDENTIFY DEVICE
+
+        DWORD ret = 0;
+        if (DeviceIoControl(h, IOCTL_SCSI_PASS_THROUGH, &sbuf, sizeof(sbuf), &sbuf, sizeof(sbuf), &ret, nullptr)) {
+            return parse_sata_identify_words(sbuf.data, info, read_negotiated);
+        }
+        return false;
+    };
+
+    if (is_usb_sata) {
+        if (!try_sat16()) {
+            if (!try_sat12()) {
+                try_ata_pt();
+            }
+        }
+    } else {
+        if (!try_ata_pt()) {
+            if (!try_smart_id()) {
+                try_sat16();
+            }
+        }
+    }
+
+    CloseHandle(h);
+}
+
 } // namespace
 
 bool DeviceManager::is_running_as_admin() {
@@ -182,6 +842,10 @@ bool DeviceManager::is_winpe_environment() {
 
 std::vector<DiskInfo> DeviceManager::enumerate_disks() {
     std::vector<DiskInfo> disks;
+
+    // 0. Build PhysicalDriveN -> PnP Instance ID map via dynamic cfgmgr32.dll (graceful fallback on WinPE)
+    const CfgMgrApi& cm_api = get_cfgmgr_api();
+    const std::map<int, std::wstring> disk_inst_ids = cm_api.map_physical_disks_to_instance_ids();
 
     // 1. Identify protected drive letters (OS Windows dir, WinPE X:, and executable's own drive)
     wchar_t win_dir[MAX_PATH] = {};
@@ -424,6 +1088,23 @@ std::vector<DiskInfo> DeviceManager::enumerate_disks() {
                     info.bus_detail = "Barramento Genérico";
                 }
                 break;
+        }
+
+        // Probe hardware native specification & active operating link (100% user-mode, graceful fallback)
+        {
+            auto inst_it = disk_inst_ids.find(dn);
+            const std::wstring& inst_id = (inst_it != disk_inst_ids.end()) ? inst_it->second : std::wstring{};
+
+            if (info.interface_kind == InterfaceKind::NVMe) {
+                probe_nvme_pcie_and_tunnel(cm_api, inst_id, info);
+            } else if (is_usb_interface(info.interface_kind)) {
+                probe_usb_active_speed(cm_api, inst_id, info);
+                if (info.interface_kind == InterfaceKind::USB_SATA) {
+                    probe_sata_identify_link(dn, info);
+                }
+            } else if (info.interface_kind == InterfaceKind::SATA) {
+                probe_sata_identify_link(dn, info);
+            }
         }
 
         // Attach mounted volumes first so we can match them to physical partitions

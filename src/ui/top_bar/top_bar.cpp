@@ -339,7 +339,7 @@ TopBarActions render_top_bar(const std::vector<DiskInfo>& disks,
     }
     ImGui::SameLine(0, 4);
     ImGui::SetCursorPosY(row1_y + std::max(0.0f, (sq_btn - ImGui::GetTextLineHeight()) * 0.5f + 1.0f));
-    ImGui::TextDisabled("v2.0.1");
+    ImGui::TextDisabled("v2.1.0");
 
     // Square Instagram button right next to version (full-bleed icon + lilac highlight that lights up on hover)
     const auto& icons = top_bar_icon_atlas();

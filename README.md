@@ -76,13 +76,14 @@ O **MonkeyDisk** foi desenvolvido em **C++20 + Dear ImGui + ImPlot + DirectX 11*
   - **Modo `Geral`:** mapeamento proporcional de `0%` a `100%` do disco inteiro em 1 clique, sem precisar parar o teste.
   - Classificação em **7 faixas visuais** (`Ótimo`, `Bom`, `Atraso leve`, `Atraso moderado`, `Lentidão severa`, `Erro / Bad Block` e `TRIM`), tooltips completos por bloco e seleção interativa (**`Testar seleção`**) para retestar regiões problemáticas.
 
-- **🌡️ Telemetria Viva & S.M.A.R.T. Completo:**
-  - Leitura nativa de **NVMe Health Log** e **ATA/SAT S.M.A.R.T.** em tempo real: temperatura (atual e pico), saúde, *Available Spare*, horas de uso, ciclos de energia e total gravado/lido (`TBW`).
+- **🌡️ Telemetria Viva, Uso Estimado & S.M.A.R.T. Completo:**
+  - Leitura nativa de **NVMe Health Log** e **ATA/SAT S.M.A.R.T.** em tempo real: temperatura (atual e pico), saúde, *Available Spare*, total gravado/lido (`TBW`) e card unificado **`USO | LIGADO`** com **estimativa adaptativa de tempo real de uso (`Uso estimado`)** baseada no perfil inferido por horas/ciclo (`Power-On Hours` ÷ `Power Cycle Count`).
   - **Detector de Sensor Térmico (`Real` / `Fixo?`):** monitora variação térmica sob carga para sinalizar sensores congelados ou simulados.
   - **Alertas rápidos clicáveis** (como `Cabo/CRC`, `Quedas`, `Bad Blocks`), tabela S.M.A.R.T. completa com filtro *Apenas Alertas* e opção **`Pausar SMART no teste`** para controladores sensíveis.
 
-- **🔍 Detecção Automática de Interface & Mídia:**
-  - Identifica **NVMe**, **SATA**, **NVMe via USB** e **SATA via USB** (com aviso quando a ponte USB limita a banda), além de diferenciar **SSDs** de **HDs mecânicos** e ajustar automaticamente os limiares do Timing Map.
+- **🔍 Interpretação de Hardware, Especificação Nativa & Interface em Operação:**
+  - Separa claramente a **Especificação nativa do SSD** (capacidade máxima suportada em PCIe `Gen 1`–`Gen 6` com pistas/banda teórica ou `SATA I/II/III` via `IDENTIFY DEVICE`) da **Interface atualmente em operação** (link PCIe negociado no slot, tunelamento **USB4 / Thunderbolt**, taxa SATA negociada ou velocidade real da porta USB: `USB 1.1`, `2.0`, `3.2 Gen 1` 5 Gbps, `Gen 2` 10 Gbps e `Gen 2x2` 20 Gbps).
+  - Exibe **pílula rápida de geração PCIe (`Gen 1`–`Gen 6`)** ao lado de `NVMe` no card de informações, destaca automaticamente links rebaixados ou gargalos de porta/adaptador em âmbar, diferencia **SSDs** de **HDs mecânicos** e ajusta automaticamente os limiares do Timing Map.
 
 - **⚙️ Personalização & Hot-Plug:**
   - Atualização da lista de discos sem fechar o programa, ajuste de **Bloco** (`4 KB` a `1 MB`), fila **QD** (`QD 1` a `QD 16`) e personalização dos parâmetros/limiares de teste no menu **Configurações**.
@@ -109,7 +110,7 @@ O **MonkeyDisk** foi desenvolvido em **C++20 + Dear ImGui + ImPlot + DirectX 11*
 <a id="download"></a>
 ## ⬇️ Download e Como Usar
 
-1. Acesse a [**página da versão mais recente (Releases)**](https://github.com/monkeproxy/MonkeyDisk/releases/latest) e baixe o arquivo **`MonkeyDisk_v2.0.1.zip`**.
+1. Acesse a [**página da versão mais recente (Releases)**](https://github.com/monkeproxy/MonkeyDisk/releases/latest) e baixe o arquivo **`MonkeyDisk_v2.1.0.zip`**.
 2. Extraia o pacote (ou copie apenas `MonkeyDisk.exe` para o seu pendrive de ferramentas / WinPE).
 3. Dê um duplo clique em **`MonkeyDisk.exe`** e aceite a permissão de **Administrador**.
 
@@ -169,8 +170,8 @@ cmake --build build --config Release
 └── src/
     ├── main.cpp              # Janela Win32 + DX11 (HW -> WARP) + orquestrador principal
     ├── core/
-    │   ├── types.h           # Tipos compartilhados, enums e limiares NVMe/SATA
-    │   ├── device/           # Enumeração de discos, SATA/NVMe/USB e proteções SO/WinPE
+    │   ├── types.h           # Tipos compartilhados, limiares NVMe/SATA, formatação de link e estimativa de uso real
+    │   ├── device/           # Enumeração de discos, sondagem user-mode PCIe/USB4/USB/SATA e proteções SO/WinPE
     │   ├── telemetry/        # NVMe Health Log nativo + ATA/SAT S.M.A.R.T. + detector térmico
     │   ├── safety/           # Trava Modo Seguro, código aleatório, limpeza/formatação e TRIM
     │   ├── metrics/          # Ring buffers 25Hz, Timing Map, latência e queda SLC -> NAND
