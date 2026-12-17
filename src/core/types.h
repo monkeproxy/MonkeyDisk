@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cmath>
@@ -445,6 +446,127 @@ struct TelemetrySnapshot {
     std::string identify_summary;
     std::string last_error;
 };
+
+struct UsageEstimate {
+    bool valid = false;
+    bool used_cycle_fallback = false;
+    double hours_per_cycle = 0.0;      // r = H / C (valid when !used_cycle_fallback)
+    double hours_per_day = 0.0;        // Interpolated h_dia in [2.5, 24.0]
+    double estimated_days = 0.0;       // H / h_dia (guaranteed >= H / 24.0)
+    double min_physical_days = 0.0;    // H / 24.0
+    const char* profile_label = "";    // Inferred usage profile label
+    std::string compact_label;         // Compact card footer value (e.g. "< 1 dia", "~18 dias", "~10 meses", "~4a 10m", "~2 anos")
+    std::string full_label;            // Full-text duration for tooltip (e.g. "~4 anos e 10 meses")
+    std::string tooltip;               // Explanatory hover tooltip
+};
+
+inline UsageEstimate estimate_real_usage(bool has_power_on_hours,
+                                         uint64_t power_on_hours,
+                                         bool has_power_cycles,
+                                         uint64_t power_cycles) {
+    UsageEstimate out;
+    if (!has_power_on_hours) {
+        return out;
+    }
+
+    out.valid = true;
+    const double h = static_cast<double>(power_on_hours);
+    out.min_physical_days = h / 24.0;
+
+    if (!has_power_cycles || power_cycles == 0) {
+        out.used_cycle_fallback = true;
+        out.hours_per_day = 6.0;
+        out.profile_label = "Fallback neutro (sem ciclos S.M.A.R.T.)";
+    } else {
+        out.used_cycle_fallback = false;
+        const double r = h / static_cast<double>(power_cycles);
+        out.hours_per_cycle = r;
+
+        if (r <= 1.0) {
+            out.hours_per_day = 2.5;
+            out.profile_label = "Portátil / Sleep frequente / Externo";
+        } else if (r <= 3.0) {
+            out.hours_per_day = 2.5 + (r - 1.0) * 0.5;
+            out.profile_label = "Uso pessoal / Estudo / Gamer";
+        } else if (r <= 8.0) {
+            out.hours_per_day = 3.5 + (r - 3.0) * 0.7;
+            out.profile_label = "Uso diário / Comercial";
+        } else if (r <= 16.0) {
+            out.hours_per_day = 7.0 + (r - 8.0) * 1.0;
+            out.profile_label = "Uso intenso / Estação de trabalho";
+        } else if (r < 24.0) {
+            out.hours_per_day = 15.0 + (r - 16.0) * 1.125;
+            out.profile_label = "Uso quase contínuo";
+        } else {
+            out.hours_per_day = 24.0;
+            out.profile_label = "Uso contínuo / Servidor 24h";
+        }
+        out.hours_per_day = std::clamp(out.hours_per_day, 2.5, 24.0);
+    }
+
+    out.estimated_days = h / out.hours_per_day;
+    if (out.estimated_days < out.min_physical_days) {
+        out.estimated_days = out.min_physical_days;
+    }
+
+    if (power_on_hours == 0 || out.estimated_days < 1.0) {
+        out.compact_label = "< 1 dia";
+        out.full_label = "< 1 dia";
+    } else {
+        const long long est_days_rounded = static_cast<long long>(std::floor(out.estimated_days + 0.5));
+        if (est_days_rounded < 30) {
+            std::string d_str = "~" + std::to_string(est_days_rounded) + (est_days_rounded == 1 ? " dia" : " dias");
+            out.compact_label = d_str;
+            out.full_label = d_str;
+        } else {
+            constexpr double kDaysPerMonth = 365.25 / 12.0;
+            const long long total_months = std::max(1LL, static_cast<long long>(std::floor(out.estimated_days / kDaysPerMonth + 0.5)));
+            if (total_months < 12) {
+                std::string m_str = "~" + std::to_string(total_months) + (total_months == 1 ? " mês" : " meses");
+                out.compact_label = m_str;
+                out.full_label = m_str;
+            } else {
+                const long long years = total_months / 12;
+                const long long months = total_months % 12;
+                if (months == 0) {
+                    std::string y_str = "~" + std::to_string(years) + (years == 1 ? " ano" : " anos");
+                    out.compact_label = y_str;
+                    out.full_label = y_str;
+                } else {
+                    out.compact_label = "~" + std::to_string(years) + "a " + std::to_string(months) + "m";
+                    out.full_label = "~" + std::to_string(years) + (years == 1 ? " ano e " : " anos e ")
+                                   + std::to_string(months) + (months == 1 ? " mês" : " meses");
+                }
+            }
+        }
+    }
+
+    out.tooltip = "Tempo real estimado: " + out.full_label;
+    if (out.used_cycle_fallback) {
+        out.tooltip += "\nCálculo utilizou apenas horas ligado (ciclos indisponíveis no S.M.A.R.T.)";
+        out.tooltip += "\nBase neutra aplicada: 6,0 h/dia";
+    } else {
+        out.tooltip += "\nMédia de " + format_pt_decimal(out.hours_per_cycle, 1) + "h por energização";
+        out.tooltip += "\nPerfil: " + std::string(out.profile_label);
+    }
+
+    if (power_on_hours == 0) {
+        out.tooltip += "\nMínimo físico ligado: 0 dias (0h)";
+    } else if (power_on_hours < 24) {
+        out.tooltip += "\nMínimo físico ligado: < 1 dia (" + std::to_string(power_on_hours) + "h)";
+    } else {
+        const long long min_d = static_cast<long long>(std::floor(out.min_physical_days + 0.5));
+        out.tooltip += "\nMínimo físico ligado: " + std::to_string(min_d) + (min_d == 1 ? " dia" : " dias");
+    }
+    out.tooltip += "\nEstimativa estatística complementar à Saúde S.M.A.R.T. e ao TBW.";
+
+    return out;
+}
+
+inline UsageEstimate estimate_real_usage(const TelemetrySnapshot& tel) {
+    return estimate_real_usage(tel.has_power_on_hours, tel.power_on_hours,
+                               tel.has_power_cycles, tel.power_cycles);
+}
 
 // Test modes strictly tailored to modern SATA & NVMe SSDs
 enum class TestMode : uint8_t {

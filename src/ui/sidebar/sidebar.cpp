@@ -121,7 +121,6 @@ SidebarActions render_sidebar(const DiskInfo* disk,
     // SECTION 1: TELEMETRIA (Cards gráficos — Temperatura + Saúde/Dados + SMART)
     // =========================================================================
     const float full_w = ImGui::GetContentRegionAvail().x;
-    const float line_h = ImGui::GetTextLineHeight();
     ImGuiIO& io = ImGui::GetIO();
     ImFont* small_font = (io.Fonts->Fonts.Size >= 3 && io.Fonts->Fonts[2]) ? io.Fonts->Fonts[2] : ImGui::GetFont();
     ImFont* bold_font  = (io.Fonts->Fonts.Size >= 2 && io.Fonts->Fonts[1]) ? io.Fonts->Fonts[1] : ImGui::GetFont();
@@ -352,18 +351,25 @@ SidebarActions render_sidebar(const DiskInfo* disk,
         const bool any_critical = (health_lvl == CardLevel::Critical || spare_lvl == CardLevel::Critical);
         const bool any_warning  = !any_critical && (health_lvl == CardLevel::Warning || spare_lvl == CardLevel::Warning);
 
-        const float hs_pad_y  = 6.0f;
-        const float hs_pill_h = 18.0f;
-        const float hs_sub_h  = hs_pad_y + sm_sz + 4.0f + hs_pill_h + 4.0f + pct_sz + hs_pad_y;
+        const UsageEstimate usage_est = estimate_real_usage(tel);
+        const bool show_usage_est     = usage_est.valid;
 
-        const float chip_h    = line_h * 2.0f + 9.0f;
-        const float row_gap   = 6.0f;
-        const float sub_pad_y = 5.0f;
-        const float sub_pad_x = 6.0f;
-        const float bar_h     = 5.0f;
-        const float io_sub_h  = sub_pad_y + sm_sz + 3.0f + sm_sz + 4.0f + bar_h + sub_pad_y;
+        const float hs_pad_y   = 6.0f;
+        const float hs_pill_h  = 18.0f;
+        const float hs_sub_h   = hs_pad_y + sm_sz + 4.0f + hs_pill_h + 4.0f + pct_sz + hs_pad_y;
 
-        const float card_h    = card_pad * 2.0f + hs_sub_h + row_gap + chip_h + row_gap + io_sub_h;
+        const float row_gap    = 6.0f;
+        const float sub_pad_y  = 5.0f;
+        const float sub_pad_x  = 6.0f;
+        const float uso_top_h  = sub_pad_y + sm_sz + 3.0f + bd_sz + sub_pad_y;
+        const float est_pad_y  = 4.5f;
+        const float uso_foot_h = show_usage_est ? (1.0f + est_pad_y + sm_sz + est_pad_y) : 0.0f;
+        const float uso_sub_h  = uso_top_h + uso_foot_h;
+
+        const float bar_h      = 5.0f;
+        const float io_sub_h   = sub_pad_y + sm_sz + 3.0f + sm_sz + 4.0f + bar_h + sub_pad_y;
+
+        const float card_h     = card_pad * 2.0f + hs_sub_h + row_gap + uso_sub_h + row_gap + io_sub_h;
 
         ImVec2 p0 = ImGui::GetCursorScreenPos();
         ImVec2 p1(p0.x + full_w, p0.y + card_h);
@@ -458,43 +464,119 @@ SidebarActions render_sidebar(const DiskInfo* disk,
         draw_metric_subcard(h0,  hs_left_w,  "SAÚDE", health_lvl, health_pct_buf);
         draw_metric_subcard(sp0, hs_right_w, "SPARE", spare_lvl,  spare_pct_buf);
 
-        // --- Row 2: Two side-by-side chips [Uso (62%)] [Ligado (38%)] ---
-        const float uso_y = iy + hs_sub_h + row_gap;
-        const float chip_gap = 5.0f;
-        const float use_w = std::floor((inner_w - chip_gap) * 0.62f);
-        const float cyc_w = inner_w - chip_gap - use_w;
+        // --- Row 2: Unified rounded pill [USO | LIGADO] + integrated footer [Uso estimado] ---
+        const float uso_y     = iy + hs_sub_h + row_gap;
+        const float div_x     = std::floor(ix + inner_w * 0.62f);
+        const float left_w    = div_x - ix;
+        const float right_w   = (ix + inner_w) - div_x;
+        const float uso_mid_y = uso_y + uso_top_h;
+        const ImU32 inner_div = lt_pick<ImU32>(chip_bd, IM_COL32(226, 232, 240, 255)); // #E2E8F0 in Light Mode
 
-        ImVec2 u0(ix, uso_y), u1(ix + use_w, uso_y + chip_h);
-        dl->AddRectFilled(u0, u1, chip_bg, 4.0f);
-        dl->AddRect(u0, u1, chip_bd, 4.0f, 0, 1.0f);
-        dl->AddText(ImVec2(u0.x + 6.0f, u0.y + 3.0f), to_u32(ThemeColors::text_muted), "Uso");
-        if (tel.has_power_on_hours) {
-            double days = static_cast<double>(tel.power_on_hours) / 24.0;
-            char ub[36];
-            snprintf(ub, sizeof(ub), "%lluh (%.0fd)", static_cast<unsigned long long>(tel.power_on_hours), days);
-            ImVec4 uc = (days >= 300.0) ? ThemeColors::accent_amber : ThemeColors::text_primary;
-            dl->AddText(ImVec2(u0.x + 6.0f, u0.y + 4.0f + line_h), to_u32(uc), ub);
-        } else {
-            dl->AddText(ImVec2(u0.x + 6.0f, u0.y + 4.0f + line_h), to_u32(ThemeColors::text_muted), "N/D");
+        ImVec2 uso0(ix, uso_y), uso1(ix + inner_w, uso_y + uso_sub_h);
+        ImVec2 u0(ix, uso_y), u1(div_x, uso_mid_y);
+        ImVec2 c0(div_x, uso_y), c1(ix + inner_w, uso_mid_y);
+        ImVec2 est0(ix, uso_mid_y), est1(ix + inner_w, uso_y + uso_sub_h);
+
+        dl->AddRectFilled(uso0, uso1, chip_bg, 4.5f);
+        dl->AddLine(ImVec2(div_x, uso0.y + 6.0f), ImVec2(div_x, uso_mid_y - 6.0f), inner_div, 1.0f);
+        if (show_usage_est) {
+            dl->AddLine(ImVec2(uso0.x + 1.0f, uso_mid_y), ImVec2(uso1.x - 1.0f, uso_mid_y), inner_div, 1.0f);
+        }
+        dl->AddRect(uso0, uso1, chip_bd, 4.5f, 0, 1.0f);
+
+        const double usage_days = tel.has_power_on_hours
+            ? (static_cast<double>(tel.power_on_hours) / 24.0) : 0.0;
+        const bool high_usage   = tel.has_power_on_hours && (usage_days >= 300.0);
+
+        // Left section: USO
+        {
+            const float ucx = u0.x + left_w * 0.5f;
+            const float uty = u0.y + sub_pad_y;
+
+            const char* u_title = "USO";
+            ImVec2 tsz = small_font->CalcTextSizeA(sm_sz, FLT_MAX, 0.0f, u_title);
+            dl->AddText(small_font, sm_sz, ImVec2(std::floor(ucx - tsz.x * 0.5f), std::floor(uty)),
+                        to_u32(ThemeColors::text_muted), u_title);
+
+            char u_str[36];
+            ImVec4 u_col = ThemeColors::text_muted;
+            if (tel.has_power_on_hours) {
+                snprintf(u_str, sizeof(u_str), "%lluh (%.0fd)",
+                         static_cast<unsigned long long>(tel.power_on_hours), usage_days);
+                u_col = high_usage ? ThemeColors::accent_amber : ThemeColors::text_primary;
+            } else {
+                snprintf(u_str, sizeof(u_str), "N/D");
+            }
+
+            ImFont* u_font = bold_font;
+            float u_fsz = bd_sz;
+            ImVec2 usz = u_font->CalcTextSizeA(u_fsz, FLT_MAX, 0.0f, u_str);
+            if (usz.x > left_w - 8.0f) {
+                u_font = small_font;
+                u_fsz = sm_sz;
+                usz = u_font->CalcTextSizeA(u_fsz, FLT_MAX, 0.0f, u_str);
+            }
+            const float rem_top = uty + sm_sz + 2.0f;
+            const float rem_bot = u1.y - sub_pad_y;
+            const float val_y = rem_top + (rem_bot - rem_top - usz.y) * 0.5f;
+            dl->AddText(u_font, u_fsz, ImVec2(std::floor(ucx - usz.x * 0.5f), std::floor(val_y)),
+                        to_u32(u_col), u_str);
         }
 
-        ImVec2 c0(u1.x + chip_gap, uso_y), c1(u1.x + chip_gap + cyc_w, uso_y + chip_h);
-        dl->AddRectFilled(c0, c1, chip_bg, 4.0f);
-        dl->AddRect(c0, c1, chip_bd, 4.0f, 0, 1.0f);
-        dl->AddText(ImVec2(c0.x + 6.0f, c0.y + 3.0f), to_u32(ThemeColors::text_muted), "Ligado");
-        if (tel.has_power_cycles) {
-            char cb[24];
-            snprintf(cb, sizeof(cb), "%llux", static_cast<unsigned long long>(tel.power_cycles));
-            dl->AddText(ImVec2(c0.x + 6.0f, c0.y + 4.0f + line_h), to_u32(ThemeColors::text_primary), cb);
-        } else {
-            dl->AddText(ImVec2(c0.x + 6.0f, c0.y + 4.0f + line_h), to_u32(ThemeColors::text_muted), "N/D");
+        // Right section: LIGADO
+        {
+            const float ccx = c0.x + right_w * 0.5f;
+            const float cty = c0.y + sub_pad_y;
+
+            const char* c_title = "LIGADO";
+            ImVec2 tsz = small_font->CalcTextSizeA(sm_sz, FLT_MAX, 0.0f, c_title);
+            dl->AddText(small_font, sm_sz, ImVec2(std::floor(ccx - tsz.x * 0.5f), std::floor(cty)),
+                        to_u32(ThemeColors::text_muted), c_title);
+
+            char c_str[24];
+            ImVec4 c_col = ThemeColors::text_muted;
+            if (tel.has_power_cycles) {
+                snprintf(c_str, sizeof(c_str), "%llux", static_cast<unsigned long long>(tel.power_cycles));
+                c_col = ThemeColors::text_primary;
+            } else {
+                snprintf(c_str, sizeof(c_str), "N/D");
+            }
+
+            ImFont* c_font = bold_font;
+            float c_fsz = bd_sz;
+            ImVec2 csz = c_font->CalcTextSizeA(c_fsz, FLT_MAX, 0.0f, c_str);
+            if (csz.x > right_w - 8.0f) {
+                c_font = small_font;
+                c_fsz = sm_sz;
+                csz = c_font->CalcTextSizeA(c_fsz, FLT_MAX, 0.0f, c_str);
+            }
+            const float rem_top = cty + sm_sz + 2.0f;
+            const float rem_bot = c1.y - sub_pad_y;
+            const float val_y = rem_top + (rem_bot - rem_top - csz.y) * 0.5f;
+            dl->AddText(c_font, c_fsz, ImVec2(std::floor(ccx - csz.x * 0.5f), std::floor(val_y)),
+                        to_u32(c_col), c_str);
+        }
+
+        // Integrated single-line footer: Uso estimado (hidden when Power-On Hours is unavailable)
+        if (show_usage_est) {
+            const float est_lx = std::floor(est0.x + sub_pad_x + 1.0f);
+            const float est_ty = std::floor(est0.y + 1.0f + est_pad_y);
+            const char* est_lbl = "Uso estimado";
+            ImVec2 lsz = small_font->CalcTextSizeA(sm_sz, FLT_MAX, 0.0f, est_lbl);
+            dl->AddText(small_font, sm_sz, ImVec2(est_lx, est_ty),
+                        to_u32(ThemeColors::text_muted), est_lbl);
+
+            const char* est_val = usage_est.compact_label.c_str();
+            ImVec2 vsz = small_font->CalcTextSizeA(sm_sz, FLT_MAX, 0.0f, est_val);
+            const float est_rx = std::max(est_lx + lsz.x + 4.0f,
+                                          std::floor(est1.x - sub_pad_x - 1.0f - vsz.x));
+            const ImVec4 est_col = high_usage ? ThemeColors::accent_amber : ThemeColors::text_primary;
+            dl->AddText(small_font, sm_sz, ImVec2(est_rx, est_ty),
+                        to_u32(est_col), est_val);
         }
 
         // --- Row 3: Unified rounded pill [GRAVADO | LIDO] separated by a vertical divider ---
-        const float io_y = uso_y + chip_h + row_gap;
-        const float div_x = std::floor(ix + inner_w * 0.62f);
-        const float left_w = div_x - ix;
-        const float right_w = (ix + inner_w) - div_x;
+        const float io_y = uso_y + uso_sub_h + row_gap;
         ImVec2 io0(ix, io_y), io1(ix + inner_w, io_y + io_sub_h);
         ImVec2 w0(ix, io_y), w1(div_x, io_y + io_sub_h);
         ImVec2 r0(div_x, io_y), r1(ix + inner_w, io_y + io_sub_h);
@@ -655,13 +737,22 @@ SidebarActions render_sidebar(const DiskInfo* disk,
                 } else {
                     ImGui::SetTooltip("Telemetria S.M.A.R.T. indisponível para este disco.");
                 }
-            } else if (ImGui::IsMouseHoveringRect(u0, u1) && tel.has_power_on_hours) {
-                double days = static_cast<double>(tel.power_on_hours) / 24.0;
-                ImGui::SetTooltip("Tempo ligado acumulado: %llu horas (%.1f dias).\nAcima de 300 dias fica destacado em âmbar para atenção.",
-                                  static_cast<unsigned long long>(tel.power_on_hours), days);
-            } else if (ImGui::IsMouseHoveringRect(c0, c1) && tel.has_power_cycles) {
-                ImGui::SetTooltip("Quantidade de vezes que o SSD foi energizado: %llu ciclos.",
-                                  static_cast<unsigned long long>(tel.power_cycles));
+            } else if (show_usage_est && ImGui::IsMouseHoveringRect(est0, est1)) {
+                ImGui::SetTooltip("%s", usage_est.tooltip.c_str());
+            } else if (ImGui::IsMouseHoveringRect(u0, u1)) {
+                if (tel.has_power_on_hours) {
+                    ImGui::SetTooltip("Tempo ligado acumulado: %llu horas (%.1f dias).\nAcima de 300 dias fica destacado em âmbar para atenção.",
+                                      static_cast<unsigned long long>(tel.power_on_hours), usage_days);
+                } else {
+                    ImGui::SetTooltip("Tempo ligado (Power-On Hours) indisponível no S.M.A.R.T. deste SSD.");
+                }
+            } else if (ImGui::IsMouseHoveringRect(c0, c1)) {
+                if (tel.has_power_cycles) {
+                    ImGui::SetTooltip("Quantidade de vezes que o SSD foi energizado: %llu ciclos.",
+                                      static_cast<unsigned long long>(tel.power_cycles));
+                } else {
+                    ImGui::SetTooltip("Contagem de ciclos (Power Cycle Count) indisponível no S.M.A.R.T. deste SSD.");
+                }
             } else if (ImGui::IsMouseHoveringRect(r0, r1)) {
                 if (tel.has_total_read) {
                     double r_tb = tel.total_read_gb / 1024.0;
