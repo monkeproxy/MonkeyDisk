@@ -225,7 +225,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     // Default windowed mode at 800x600 (minimum size enforced via WM_GETMINMAXINFO)
     HWND hwnd = CreateWindowW(
         wc.lpszClassName,
-        L"MonkeyDisk v2.1.0 — Diagnóstico Avançado para SSDs SATA e NVMe",
+        L"MonkeyDisk v2.2.0 — Diagnóstico Avançado para SSDs SATA e NVMe",
         WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT, CW_USEDEFAULT, 800, 600,
         nullptr, nullptr, wc.hInstance, nullptr
@@ -234,7 +234,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     if (!CreateDeviceD3D(hwnd)) {
         CleanupDeviceD3D();
         UnregisterClassW(wc.lpszClassName, wc.hInstance);
-        MessageBoxW(nullptr, L"Falha ao inicializar DirectX 11 (Hardware e WARP).", L"MonkeyDisk v2.1.0", MB_OK | MB_ICONERROR);
+        MessageBoxW(nullptr, L"Falha ao inicializar DirectX 11 (Hardware e WARP).", L"MonkeyDisk v2.2.0", MB_OK | MB_ICONERROR);
         return 1;
     }
 

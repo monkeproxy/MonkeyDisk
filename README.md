@@ -110,7 +110,7 @@ O **MonkeyDisk** foi desenvolvido em **C++20 + Dear ImGui + ImPlot + DirectX 11*
 <a id="download"></a>
 ## ⬇️ Download e Como Usar
 
-1. Acesse a [**página da versão mais recente (Releases)**](https://github.com/monkeproxy/MonkeyDisk/releases/latest) e baixe o arquivo **`MonkeyDisk_v2.1.0.zip`**.
+1. Acesse a [**página da versão mais recente (Releases)**](https://github.com/monkeproxy/MonkeyDisk/releases/latest) e baixe o arquivo **`MonkeyDisk_v2.2.0.zip`**.
 2. Extraia o pacote (ou copie apenas `MonkeyDisk.exe` para o seu pendrive de ferramentas / WinPE).
 3. Dê um duplo clique em **`MonkeyDisk.exe`** e aceite a permissão de **Administrador**.
 

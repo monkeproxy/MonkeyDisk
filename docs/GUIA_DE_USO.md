@@ -1,4 +1,4 @@
-# Guia de Uso — MonkeyDisk v2.1.0
+# Guia de Uso — MonkeyDisk v2.2.0
 
 Este guia explica passo a passo como utilizar o **MonkeyDisk** na bancada e como interpretar cada gráfico, indicador e alerta exibido pela ferramenta.
 
