@@ -16,6 +16,7 @@
 #include "core/safety/safety_guard.h"
 #include "core/metrics/metrics_store.h"
 #include "core/io_engine/io_engine.h"
+#include "core/updater/update_checker.h"
 
 #include "ui/theme.h"
 #include "ui/top_bar/top_bar.h"
@@ -224,7 +225,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     // Default windowed mode at 800x600 (minimum size enforced via WM_GETMINMAXINFO)
     HWND hwnd = CreateWindowW(
         wc.lpszClassName,
-        L"MonkeyDisk v2.1.0 — Diagnóstico Avançado para SSDs SATA e NVMe",
+        L"MonkeyDisk v2.2.0 — Diagnóstico Avançado para SSDs SATA e NVMe",
         WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT, CW_USEDEFAULT, 800, 600,
         nullptr, nullptr, wc.hInstance, nullptr
@@ -233,7 +234,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     if (!CreateDeviceD3D(hwnd)) {
         CleanupDeviceD3D();
         UnregisterClassW(wc.lpszClassName, wc.hInstance);
-        MessageBoxW(nullptr, L"Falha ao inicializar DirectX 11 (Hardware e WARP).", L"MonkeyDisk v2.1.0", MB_OK | MB_ICONERROR);
+        MessageBoxW(nullptr, L"Falha ao inicializar DirectX 11 (Hardware e WARP).", L"MonkeyDisk v2.2.0", MB_OK | MB_ICONERROR);
         return 1;
     }
 
@@ -269,6 +270,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     md::MetricsStore metrics;
     md::TelemetryService telemetry;
     md::IoEngine engine(metrics, safety);
+    md::UpdateChecker updater;
+    updater.start_check(true); // Silent background check on startup (never blocks UI or errors offline/WinPE)
 
     std::vector<md::DiskInfo> disks = md::DeviceManager::enumerate_disks();
     int selected_disk_idx = disks.empty() ? -1 : 0;
@@ -495,7 +498,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
         // 3. MODALS
         auto mod_act = md::ui::render_modals(
-            modals_state, cur_disk, tel_snap, met_snap, safety, thresholds, config, big_font
+            modals_state, cur_disk, tel_snap, met_snap, safety, thresholds, config, updater, g_renderer_name, is_running, big_font
         );
         if (mod_act.unlocked_and_wiped && cur_disk) {
             int dn = cur_disk->disk_number;
@@ -608,6 +611,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     }
 
     // Graceful shutdown
+    updater.shutdown();
     engine.stop();
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();

@@ -1,4 +1,4 @@
-# Guia de Uso — MonkeyDisk v2.1.0
+# Guia de Uso — MonkeyDisk v2.2.0
 
 Este guia explica passo a passo como utilizar o **MonkeyDisk** na bancada e como interpretar cada gráfico, indicador e alerta exibido pela ferramenta.
 
@@ -23,7 +23,7 @@ A tela do MonkeyDisk é dividida em **4 áreas principais**:
   - **Interface:** `NVMe` (ciano), `SATA` (verde), `USB` (âmbar).
   - **Proteção:** `SO` (disco do Windows), `WinPE` (RAMDisk `X:`), `App/USB` (pendrive onde o MonkeyDisk está rodando).
 - **Atualizar (ícone circular):** reescaneia discos conectados (*hot-plug*) sem precisar fechar o programa.
-- **Configurações (engrenagem):** abre o menu de ajustes (*Ajustar parâmetros de teste*), permitindo personalizar os limiares de latência do Timing Map e a detecção de blocos zerados/TRIM.
+- **Configurações (engrenagem):** abre o menu central com dois cartões: **Ajustar parâmetros de teste** (limiares de latência do Timing Map, filtro TRIM, limite SLC e arquivo temporário) e **Sobre o MonkeyDisk** (versão, renderizador DX11 ativo, links oficiais e verificação de atualizações — com selo dinâmico quando houver nova versão disponível).
 - **Alternador de Tema (`☼` / `☾`):** alterna instantaneamente entre **Modo Claro** (ideal para telas escuras, reflexivas ou ângulo desfavorável) e **Modo Escuro** (padrão).
 - **Escudo (Modo Seguro):**
   - **Verde:** Modo Seguro **ativo** (apenas testes não destrutivos).
@@ -129,7 +129,30 @@ O **Timing Map** exibe `1.760` blocos (`80 × 22`) coloridos de acordo com o tem
 
 ---
 
-## 7. Modo Seguro, Proteções Permanentes e Modo Bancada
+## 7. Configurações, Sobre o MonkeyDisk e Atualizações
+
+Ao clicar no ícone de **Configurações (engrenagem)** na barra superior, você acessa dois cartões principais:
+
+### Ajustar parâmetros de teste
+- Permite personalizar os limiares de latência do Timing Map (com perfis rápidos para **NVMe** e **SATA**), habilitar/desabilitar a detecção de blocos zerados/TRIM, definir o envio automático de TRIM após testes destrutivos, ajustar o limite do teste **Cache SLC → NAND** e escolher a partição/tamanho do arquivo temporário do **Teste Misto Seguro**.
+
+### Sobre o MonkeyDisk
+Reúne informações técnicas da instalação atual, controle manual de atualizações e links oficiais do projeto:
+
+- **Identidade e Ambiente:** exibe versão instalada (`v2.2.0`), geração (**Little Punch**), licença **GNU GPL-3.0**, modo `100% Portátil (sem instalação / sem .ini)` e o backend gráfico **DirectX 11** em uso (`DX11 HW` ou `DX11 WARP (SW/WinPE)`).
+- **Atualizações (Verificação Manual):** clique em **`Verificar atualizações`** (ou **`Verificar novamente`** / **`Tentar novamente`**) para consultar em segundo plano se existe uma versão estável mais recente no repositório oficial — sem congelar a interface. Quando houver nova versão, o botão **`Baixar no GitHub`** abre diretamente a página oficial da Release no navegador padrão.
+- **Links Oficiais do Projeto:** atalhos diretos para o **Repositório no GitHub**, **Releases / Downloads**, **Relatar Problema (Issues)** e **Instagram (`@pedroinfonotebooks`)**.
+
+### Verificação Automática ao Iniciar
+- Ao abrir o MonkeyDisk, o programa executa uma consulta leve e assíncrona em segundo plano para verificar se existe uma Release estável mais recente (tags de pré-lançamento são ignoradas).
+- **Zero impacto offline e no WinPE x64:** a biblioteca `winhttp.dll` é carregada dinamicamente apenas em tempo de execução (mantendo as 9 DLLs nativas). Se o PC estiver sem internet ou rodando em WinPE mínimo, a checagem encerra silenciosamente sem exibir popups de erro.
+- **Aviso não intrusivo:** quando uma nova versão é encontrada, o modal **`Atualização disponível`** (`vAtual → vNova`) só aparece quando não há teste em andamento nem outro modal aberto, oferecendo duas opções:
+  - **`Atualizar`:** abre a página oficial da Release no GitHub no navegador padrão para download seguro do pacote `.zip` completo (sem baixar nem sobrescrever executáveis automaticamente).
+  - **`Continuar`:** fecha o aviso na sessão atual e mantém um selo discreto (`vX.Y.Z disponível`) no card **Sobre o MonkeyDisk** dentro de **Configurações**.
+
+---
+
+## 8. Modo Seguro, Proteções Permanentes e Modo Bancada
 
 O MonkeyDisk inicia **sempre em Modo Seguro** para impedir perda acidental de dados:
 
@@ -139,7 +162,7 @@ O MonkeyDisk inicia **sempre em Modo Seguro** para impedir perda acidental de da
 
 ---
 
-## 8. Dicas Práticas de Diagnóstico em Bancada
+## 9. Dicas Práticas de Diagnóstico em Bancada
 
 - **SSD saudável:** curva de velocidade estável, Timing Map predominantemente verde escuro/limão, latência mediana baixa e temperatura estável abaixo de `60 °C`.
 - **Lentidão localizada (faixas amarelas/laranjas/roxas):** comum em células NAND degradadas ou com retenção de carga fraca (*read disturb*). Use **Testar seleção** nessa região para confirmar se o comportamento se repete.

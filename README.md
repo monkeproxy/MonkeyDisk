@@ -88,6 +88,10 @@ O **MonkeyDisk** foi desenvolvido em **C++20 + Dear ImGui + ImPlot + DirectX 11*
 - **⚙️ Personalização & Hot-Plug:**
   - Atualização da lista de discos sem fechar o programa, ajuste de **Bloco** (`4 KB` a `1 MB`), fila **QD** (`QD 1` a `QD 16`) e personalização dos parâmetros/limiares de teste no menu **Configurações**.
 
+- **🔄 Sobre o MonkeyDisk & Atualizações (Automática e Manual):**
+  - Seção dedicada **Sobre o MonkeyDisk** dentro de **Configurações** reunindo versão instalada, geração (*Little Punch*), licença **GPL-3.0**, backend DirectX 11 ativo (`DX11 HW` / `WARP`), links oficiais do projeto e **verificação manual de atualizações** sob demanda.
+  - **Verificação automática ao iniciar:** consulta silenciosamente em segundo plano a última Release estável no GitHub (carregando `winhttp.dll` dinamicamente para preservar as 9 DLLs nativas e funcionar sem avisos offline ou em WinPE x64), exibindo um modal não intrusivo (**Atualizar** / **Continuar**) e badge discreto no card **Sobre** quando houver versão mais recente.
+
 ---
 
 <a id="modos"></a>
@@ -110,7 +114,7 @@ O **MonkeyDisk** foi desenvolvido em **C++20 + Dear ImGui + ImPlot + DirectX 11*
 <a id="download"></a>
 ## ⬇️ Download e Como Usar
 
-1. Acesse a [**página da versão mais recente (Releases)**](https://github.com/monkeproxy/MonkeyDisk/releases/latest) e baixe o arquivo **`MonkeyDisk_v2.1.0.zip`**.
+1. Acesse a [**página da versão mais recente (Releases)**](https://github.com/monkeproxy/MonkeyDisk/releases/latest) e baixe o arquivo **`MonkeyDisk_v2.2.0.zip`**.
 2. Extraia o pacote (ou copie apenas `MonkeyDisk.exe` para o seu pendrive de ferramentas / WinPE).
 3. Dê um duplo clique em **`MonkeyDisk.exe`** e aceite a permissão de **Administrador**.
 
@@ -175,6 +179,7 @@ cmake --build build --config Release
     │   ├── telemetry/        # NVMe Health Log nativo + ATA/SAT S.M.A.R.T. + detector térmico
     │   ├── safety/           # Trava Modo Seguro, código aleatório, limpeza/formatação e TRIM
     │   ├── metrics/          # Ring buffers 25Hz, Timing Map, latência e queda SLC -> NAND
+    │   ├── updater/          # Verificação assíncrona de Releases no GitHub (winhttp.dll dinâmico + SemVer)
     │   └── io_engine/        # Motor Overlapped QD1..16 com VirtualAlloc e QPC (µs)
     │       └── modes/        # Modos plugáveis (SeqRead, RandFTL, SafeMixed, FullBench, SLC)
     └── ui/
@@ -183,7 +188,7 @@ cmake --build build --config Release
         ├── sidebar/          # Painel lateral de telemetria, S.M.A.R.T. e informações do disco
         ├── perf_chart/       # Gráfico de performance unificado (Tempo Real / Geral)
         ├── timing_map/       # Grade 80x22 + minimapa global + filtro TRIM + tooltips
-        └── modals/           # Modais de desbloqueio destrutivo, S.M.A.R.T. e configurações
+        └── modals/           # Modais de desbloqueio destrutivo, S.M.A.R.T., configurações, Sobre e atualizações
 ```
 
 </details>

@@ -3,6 +3,7 @@
 #include "core/types.h"
 #include "core/safety/safety_guard.h"
 #include "core/metrics/metrics_store.h"
+#include "core/updater/update_checker.h"
 #include "imgui.h"
 #include <string>
 
@@ -31,6 +32,9 @@ struct ModalsState {
     std::string       draft_safe_temp_volume;
     uint32_t          draft_safe_temp_size_mb = 512;
     bool              thresholds_default_used = false;
+
+    // Startup automatic update prompt state (shown at most once per session)
+    bool              startup_update_prompt_done = false;
 };
 
 struct ModalActions {
@@ -46,6 +50,9 @@ ModalActions render_modals(ModalsState& st,
                            SafetyGuard& safety,
                            LatencyThresholds& thresholds,
                            TestConfig& config,
+                           UpdateChecker& updater,
+                           const char* renderer_name,
+                           bool test_running,
                            ImFont* big_font);
 
 } // namespace md::ui

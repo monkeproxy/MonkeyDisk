@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(MonkeyDisk VERSION 2.1.0 LANGUAGES CXX)
+project(MonkeyDisk VERSION 2.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,6 +31,7 @@ set(MONKEYDISK_SOURCES
     src/core/metrics/metrics_store.cpp
     src/core/io_engine/io_engine.cpp
     src/core/io_engine/modes/test_modes.cpp
+    src/core/updater/update_checker.cpp
     src/ui/top_bar/top_bar.cpp
     src/ui/sidebar/sidebar.cpp
     src/ui/perf_chart/perf_chart.cpp
@@ -58,6 +59,10 @@ target_compile_definitions(MonkeyDisk PRIVATE
     NOMINMAX
     WIN32_LEAN_AND_MEAN
     _WIN32_WINNT=0x0A00
+    MONKEYDISK_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
+    MONKEYDISK_VERSION_MINOR=${PROJECT_VERSION_MINOR}
+    MONKEYDISK_VERSION_PATCH=${PROJECT_VERSION_PATCH}
+    MONKEYDISK_VERSION_STR="${PROJECT_VERSION}"
 )
 
 if(MINGW)
