@@ -9,7 +9,7 @@ Este guia explica passo a passo como utilizar o **MonkeyDisk** na bancada e como
 A tela do MonkeyDisk é dividida em **4 áreas principais**:
 
 1. **Barra Superior:** seleção do disco, modo de teste, tamanho de bloco, fila (`QD`), botões de controle (`Play` / `Pause` / `Stop`), alternador de tema (**Claro ☼ / Escuro ☾**), **Configurações** e travas de segurança (**Escudo** e **Cadeado**).
-2. **Painel Lateral Esquerdo:** telemetria ao vivo (**Temperatura**, **Saúde**, **Spare**, **Uso**, **Ligado**, **Gravado/Lido**), alertas **S.M.A.R.T.** e **Informações do disco** (expansível).
+2. **Painel Lateral Esquerdo:** telemetria ao vivo (**Temperatura**, **Saúde**, **Spare**, card unificado **`USO | LIGADO`** com **Uso estimado**, **Gravado/Lido**), alertas **S.M.A.R.T.** e **Informações do disco** (com pílula de geração PCIe, **Especificação** nativa e **Interface** em operação).
 3. **Gráfico de Performance (superior direito):** acompanha velocidade, latência, ruído do SO e áreas TRIM em tempo real ou no disco inteiro (`0% → 100%`).
 4. **Timing Map + Minimapa (inferior direito):** mapa visual de alta densidade (`80 × 22` = `1.760` blocos) classificados por tempo de resposta, com minimapa global e seleção interativa para reteste localizado.
 
@@ -109,13 +109,23 @@ O **Timing Map** exibe `1.760` blocos (`80 × 22`) coloridos de acordo com o tem
 
 - **Temperatura:** exibe temperatura atual e pico observado na sessão, com barra de zonas térmicas (normal `< 55 °C`, atenção `55–69 °C`, crítico `>= 70 °C`). O selo **`Real`** / **`Fixo?`** monitora se o sensor realmente varia sob carga ou aparenta estar congelado/simulado.
 - **Saúde / Spare:** exibe a vida útil restante reportada pelo firmware e o percentual de blocos sobressalentes (*Available Spare*).
-- **Uso / Ligado:** horas totais de funcionamento (com equivalência em dias) e contagem de ciclos de energia.
+- **Card Unificado `USO | LIGADO` + `Uso estimado`:**
+  - **`USO`:** horas totais energizado (`Power-On Hours`) com equivalência direta em dias corridos ligado (destacado em âmbar a partir de `300` dias).
+  - **`LIGADO`:** contagem total de ciclos de energização (`Power Cycle Count`).
+  - **`Uso estimado` (rodapé integrado):** traduz horas ligadas (`H`) e ciclos (`C`) em uma **estimativa de tempo real de uso em calendário** (`< 1 dia`, `~X dias`, `~X meses`, `~Xa Ym` ou `~X anos`), usando a média de horas por energização (`H ÷ C`) para inferir o perfil de uso da máquina (portátil/sleep frequente, pessoal/gamer, comercial/diário, estação de trabalho ou servidor 24h) com interpolação contínua entre `2,5 h/dia` e `24,0 h/dia`, sempre respeitando o piso físico (`H ÷ 24`).
+  - Quando a contagem de ciclos (`C`) estiver ausente no S.M.A.R.T., aplica fallback neutro de `6,0 h/dia` (sinalizado no tooltip); quando `Power-On Hours` estiver indisponível, o rodapé é ocultado automaticamente.
+  - **Passe o mouse sobre `Uso estimado`** para ver o tempo estimado por extenso, média de horas por energização, perfil inferido e mínimo físico ligado.
 - **Gravado / Lido:** volume total gravado (`TBW` estimado com barra de progresso) e total lido.
 - **Card S.M.A.R.T.:**
-  - **`Ver S.M.A.R.T. Completo...`:** abre a tabela completa de atributos NVMe Health Log ou ATA/SAT S.M.A.R.T., com resumo por severidade e filtro *Apenas Alertas*.
+  - **`Ver S.M.A.R.T. Completo...`:** abre a tabela completa de atributos NVMe Health Log ou ATA/SAT S.M.A.R.T., com resumo por severidade, aba *Drive ID* (incluindo `Especificação:` e `Interface:`) e filtro *Apenas Alertas*.
   - **Pílulas de alerta rápido** (ex.: `Cabo/CRC`, `Quedas`, `Bad Blocks`): aparecem automaticamente quando há eventos relevantes — clique para abrir o S.M.A.R.T. já filtrado.
   - **`Pausar SMART no teste`:** suspende consultas S.M.A.R.T. durante o benchmark para evitar qualquer interferência em controladores mais sensíveis.
-- **Informações do disco (clique no título para expandir):** exibe modelo, número de série, versão de firmware, protocolo, aviso de ponte USB (se aplicável), barra de uso de espaço e lista de partições.
+- **Informações do disco (clique no título para expandir):**
+  - **Pílulas rápidas no cabeçalho:** exibem tipo de mídia (`SSD`/`HD`), tabela de partições (`GPT`/`MBR`/`RAW`), protocolo (`NVMe`/`SATA`/`USB`), **geração PCIe nativa (`Gen 1` a `Gen 6`)** ao lado de `NVMe` (somente quando lida diretamente do endpoint PCIe do SSD), capacidade e uso.
+  - **`Especificação:` (capacidade nativa do SSD):** indica do que o dispositivo é capaz, independentemente da porta em uso — por exemplo, `SSD NVMe · Gen 4 x4 (~7,88 GB/s)` ou `SSD SATA · SATA III 6 Gb/s` (lida via `IDENTIFY DEVICE` Word 76, inclusive via passthrough SAT em cases USB compatíveis). Quando o adaptador USB bloqueia a leitura detalhada, exibe `SSD NVMe` ou `SSD SATA` com explicação no tooltip.
+  - **`Interface:` (tecnologia e banda atualmente em operação):** indica exatamente como o disco está conectado e negociado agora — link PCIe atual no slot (ex.: `NVMe · Gen 3 x4 (~3,94 GB/s)`), tunelamento externo (`NVMe via USB4/TB · Gen 3 x4 (~3,94 GB/s)`), taxa SATA negociada (`SATA Nativo · SATA III (6 Gb/s)`) ou velocidade real da porta USB ativa (`USB 1.1`, `USB 2.0`, `USB 3.2 Gen 1` 5 Gbps, `USB 3.2 Gen 2` 10 Gbps ou `USB 3.2 Gen 2x2` 20 Gbps).
+  - Quando o SSD opera via ponte USB ou abaixo da sua especificação nativa (**link rebaixado**, ex.: NVMe Gen 4 x4 rodando em Gen 3 x1 ou SATA III em SATA II), o campo `Interface:` fica destacado em **âmbar** com alerta detalhado no tooltip.
+  - Exibe ainda modelo, número de série, versão de firmware, barra de uso de espaço e lista completa de partições.
 
 ---
 
@@ -135,5 +145,6 @@ O MonkeyDisk inicia **sempre em Modo Seguro** para impedir perda acidental de da
 - **Lentidão localizada (faixas amarelas/laranjas/roxas):** comum em células NAND degradadas ou com retenção de carga fraca (*read disturb*). Use **Testar seleção** nessa região para confirmar se o comportamento se repete.
 - **Queda brusca de velocidade acompanhada de alta temperatura (`>= 70 °C`):** indica *thermal throttling* — verifique fluxo de ar, dissipador M.2 ou thermal pad.
 - **Alertas de `Cabo/CRC` em SSD SATA:** quase sempre apontam para cabo SATA defeituoso, conector frouxo ou porta SATA instável — troque o cabo/porta antes de condenar o SSD.
-- **Velocidade travada perto de `~400 MB/s` ou `~35 MB/s` via USB:** verifique o badge **USB** na barra lateral (ponte USB 3.0 ou USB 2.0 limitando a banda real do SSD).
+- **Velocidade abaixo do esperado em NVMe, SATA ou case USB:** expanda **Informações do disco** e compare **`Especificação:`** com **`Interface:`** (destacada em âmbar se houver gargalo). Um NVMe `Gen 4 x4` operando em `Gen 3 x1`, um `SATA III` em `SATA II` ou um case USB 3.2 conectado em porta `USB 2.0 (480 Mbps)` ficam evidentes de imediato — evitando condenar um SSD saudável por limitação de slot, BIOS, cabo ou porta USB.
+- **Avaliação rápida de desgaste/tempo de vida:** combine o **`Uso estimado`** (tempo real em calendário e perfil inferido) com **Saúde S.M.A.R.T.**, **Available Spare** e **TBW gravado** para ter contexto completo do histórico do SSD.
 - **Alto percentual de blocos `TRIM`:** significa apenas espaço vazio/desmapeado. Para avaliar a saúde real das células em um SSD vazio (em bancada, sem dados do cliente), use o **Ciclo Completo** no Modo Bancada.
