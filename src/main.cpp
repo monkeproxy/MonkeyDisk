@@ -271,6 +271,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     md::TelemetryService telemetry;
     md::IoEngine engine(metrics, safety);
     md::UpdateChecker updater;
+    updater.start_check(true); // Silent background check on startup (never blocks UI or errors offline/WinPE)
 
     std::vector<md::DiskInfo> disks = md::DeviceManager::enumerate_disks();
     int selected_disk_idx = disks.empty() ? -1 : 0;
@@ -497,7 +498,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
         // 3. MODALS
         auto mod_act = md::ui::render_modals(
-            modals_state, cur_disk, tel_snap, met_snap, safety, thresholds, config, updater, g_renderer_name, big_font
+            modals_state, cur_disk, tel_snap, met_snap, safety, thresholds, config, updater, g_renderer_name, is_running, big_font
         );
         if (mod_act.unlocked_and_wiped && cur_disk) {
             int dn = cur_disk->disk_number;

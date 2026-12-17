@@ -226,6 +226,7 @@ ModalActions render_modals(ModalsState& st,
                            TestConfig& config,
                            UpdateChecker& updater,
                            const char* renderer_name,
+                           bool test_running,
                            ImFont* big_font) {
     ModalActions act;
 
@@ -931,11 +932,13 @@ ModalActions render_modals(ModalsState& st,
         }
 
         // Nested About modal (opened directly from Settings -> Sobre o MonkeyDisk)
-        ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+        // Use ImGuiCond_Always so auto-resized child cards stay centered on 800x600 and after status changes
+        ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
         ImGui::SetNextWindowSize(ImVec2(480.0f, 0.0f), ImGuiCond_Always);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowTitleAlign, ImVec2(0.5f, 0.5f));
-        bool about_open = ImGui::BeginPopupModal("Sobre o MonkeyDisk", nullptr,
-                                                 ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysAutoResize);
+        bool about_open = ImGui::BeginPopupModal(
+            "Sobre o MonkeyDisk", nullptr,
+            ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysAutoResize);
         ImGui::PopStyleVar();
         if (about_open) {
             const UpdateInfo upd = updater.snapshot();
@@ -1091,6 +1094,7 @@ ModalActions render_modals(ModalsState& st,
                             const std::string target_url = is_trusted_release_url(upd.release_url)
                                                                ? upd.release_url
                                                                : std::string(kLatestReleaseUrl);
+                            st.startup_update_prompt_done = true;
                             open_external_url(target_url);
                         }
                         if (ImGui::IsItemHovered()) {
@@ -1185,6 +1189,137 @@ ModalActions render_modals(ModalsState& st,
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
+    }
+
+    // =========================================================================
+    // 4. STARTUP UPDATE AVAILABLE MODAL (Non-intrusive, shown once per session)
+    // =========================================================================
+    {
+        const UpdateInfo upd = updater.snapshot();
+        if (!st.startup_update_prompt_done) {
+            if (upd.status == UpdateStatus::UpdateAvailable && upd.from_startup) {
+                const bool other_modal_active =
+                    ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId) ||
+                    st.open_unlock_req || st.open_smart_req || st.open_settings_req;
+                if (!test_running && !other_modal_active) {
+                    st.startup_update_prompt_done = true;
+                    ImGui::OpenPopup("Atualização disponível");
+                }
+            } else if (upd.status == UpdateStatus::UpToDate || upd.status == UpdateStatus::Error) {
+                // Startup check finished without an available update -> never trigger startup modal later
+                st.startup_update_prompt_done = true;
+            }
+        }
+
+        ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+        ImGui::SetNextWindowSize(ImVec2(455.0f, 0.0f), ImGuiCond_Always);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowTitleAlign, ImVec2(0.5f, 0.5f));
+        bool update_open = ImGui::BeginPopupModal(
+            "Atualização disponível", nullptr,
+            ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysAutoResize);
+        ImGui::PopStyleVar();
+        if (update_open) {
+            const ImGuiIO& io = ImGui::GetIO();
+            ImFont* title_font = (io.Fonts && io.Fonts->Fonts.Size >= 2 && io.Fonts->Fonts[1])
+                                     ? io.Fonts->Fonts[1] : ImGui::GetFont();
+            ImFont* desc_font  = (io.Fonts && io.Fonts->Fonts.Size >= 3 && io.Fonts->Fonts[2])
+                                     ? io.Fonts->Fonts[2] : ImGui::GetFont();
+            ImFont* brand_font = (io.Fonts && io.Fonts->Fonts.Size >= 5 && io.Fonts->Fonts[4])
+                                     ? io.Fonts->Fonts[4] : title_font;
+
+            const std::string cur_ver = !upd.current_version.empty()
+                                            ? upd.current_version
+                                            : SemVer::current().to_vstring();
+            const std::string new_ver = !upd.latest_version.empty()
+                                            ? upd.latest_version
+                                            : std::string("nova versão");
+
+            ImGui::Spacing();
+
+            // Version transition highlight card: vX.Y.Z  →  vA.B.C
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, ThemeColors::bg_card);
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 10.0f));
+            if (ImGui::BeginChild("##StartupUpdateVersionCard", ImVec2(0.0f, 0.0f),
+                                  ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY,
+                                  ImGuiWindowFlags_NoScrollbar)) {
+                const char* arrow = "   \xE2\x86\x92   "; // "   →   "
+                const ImVec2 cur_px   = title_font->CalcTextSizeA(title_font->FontSize, FLT_MAX, 0.0f, cur_ver.c_str());
+                const ImVec2 arrow_px = title_font->CalcTextSizeA(title_font->FontSize, FLT_MAX, 0.0f, arrow);
+                const ImVec2 new_px   = brand_font->CalcTextSizeA(brand_font->FontSize, FLT_MAX, 0.0f, new_ver.c_str());
+                const float total_w   = cur_px.x + arrow_px.x + new_px.x;
+                const float avail_w   = ImGui::GetContentRegionAvail().x;
+                const float start_x   = ImGui::GetCursorPosX() + std::max(0.0f, (avail_w - total_w) * 0.5f);
+                const float start_y   = ImGui::GetCursorPosY();
+                const float row_h     = std::max(cur_px.y, new_px.y);
+
+                ImGui::SetCursorPos(ImVec2(start_x, start_y + std::max(0.0f, (row_h - cur_px.y) * 0.60f)));
+                ImGui::PushFont(title_font);
+                ImGui::TextColored(ThemeColors::text_muted, "%s", cur_ver.c_str());
+                ImGui::SameLine(0.0f, 0.0f);
+                ImGui::SetCursorPosY(start_y + std::max(0.0f, (row_h - arrow_px.y) * 0.60f));
+                ImGui::TextColored(ThemeColors::accent_cyan, "%s", arrow);
+                ImGui::PopFont();
+
+                ImGui::SameLine(0.0f, 0.0f);
+                ImGui::SetCursorPosY(start_y + std::max(0.0f, (row_h - new_px.y) * 0.50f));
+                ImGui::PushFont(brand_font);
+                ImGui::TextColored(ThemeColors::accent_green, "%s", new_ver.c_str());
+                ImGui::PopFont();
+            }
+            ImGui::EndChild();
+            ImGui::PopStyleVar();
+            ImGui::PopStyleColor();
+
+            ImGui::Spacing();
+            ImGui::TextWrapped("Uma nova versão oficial do MonkeyDisk está disponível no GitHub. Deseja abrir a página de download agora?");
+
+            ImGui::Spacing();
+            ImGui::PushFont(desc_font);
+            ImGui::PushStyleColor(ImGuiCol_Text, ThemeColors::text_muted);
+            ImGui::TextWrapped("O pacote oficial (.zip) inclui o executável atualizado, guia de uso e notas completas da versão.");
+            ImGui::PopStyleColor();
+            ImGui::PopFont();
+
+            ImGui::Spacing();
+            ImGui::Separator();
+            ImGui::Spacing();
+
+            // Footer buttons: [Atualizar] (primary emerald) on the left, [Continuar] (neutral) on the right
+            const float update_btn_w   = 130.0f;
+            const float continue_btn_w = 115.0f;
+            const float btn_h          = 28.0f;
+
+            ImGui::PushStyleColor(ImGuiCol_Button,        lt_bg(ImVec4(0.11f, 0.56f, 0.30f, 1.0f)));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, lt_bg(ImVec4(0.15f, 0.68f, 0.37f, 1.0f)));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive,  lt_bg(ImVec4(0.09f, 0.48f, 0.25f, 1.0f)));
+            ImGui::PushStyleColor(ImGuiCol_Border,        lt_bd(ImVec4(0.15f, 0.72f, 0.38f, 0.90f)));
+            if (ImGui::Button("Atualizar", ImVec2(update_btn_w, btn_h))) {
+                const std::string target_url = is_trusted_release_url(upd.release_url)
+                                                   ? upd.release_url
+                                                   : std::string(kLatestReleaseUrl);
+                open_external_url(target_url);
+                ImGui::CloseCurrentPopup();
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                ImGui::SetTooltip("Abrir página oficial da Release no navegador padrão.");
+            }
+            ImGui::PopStyleColor(4);
+
+            ImGui::SameLine();
+            float rem_x = ImGui::GetContentRegionAvail().x;
+            if (rem_x > continue_btn_w) {
+                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (rem_x - continue_btn_w));
+            }
+            if (ImGui::Button("Continuar", ImVec2(continue_btn_w, btn_h))) {
+                ImGui::CloseCurrentPopup();
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+            }
+
+            ImGui::EndPopup();
+        }
     }
 
     return act;

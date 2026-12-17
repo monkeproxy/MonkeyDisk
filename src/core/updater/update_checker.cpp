@@ -200,7 +200,7 @@ UpdateChecker::~UpdateChecker() {
     shutdown();
 }
 
-bool UpdateChecker::start_check() {
+bool UpdateChecker::start_check(bool is_startup) {
     std::lock_guard<std::mutex> lk(lifecycle_mtx_);
     if (shutting_down_ || checking_.load()) {
         return false;
@@ -216,6 +216,7 @@ bool UpdateChecker::start_check() {
     {
         std::lock_guard<std::mutex> slk(state_mtx_);
         info_.status          = UpdateStatus::Checking;
+        info_.from_startup    = is_startup;
         info_.current_version = SemVer::current().to_vstring();
         info_.error_detail.clear();
     }

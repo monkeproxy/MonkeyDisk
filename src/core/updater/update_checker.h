@@ -54,7 +54,8 @@ enum class UpdateStatus : uint8_t {
 };
 
 struct UpdateInfo {
-    UpdateStatus status = UpdateStatus::Idle;
+    UpdateStatus status       = UpdateStatus::Idle;
+    bool         from_startup = false;
     std::string  current_version;
     std::string  latest_version;
     std::string  release_url;
@@ -76,8 +77,9 @@ public:
     UpdateChecker& operator=(const UpdateChecker&) = delete;
 
     // Starts an asynchronous check if none is currently running.
+    // Pass is_startup=true for the automatic startup check.
     // Returns true if a new check was launched.
-    bool start_check();
+    bool start_check(bool is_startup = false);
 
     // Thread-safe snapshot of the current update check state.
     UpdateInfo snapshot() const;
